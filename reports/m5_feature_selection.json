@@ -1,0 +1,309 @@
+{
+  "test_start_excluded": "2016-01-09",
+  "forecast_lead_days": 14,
+  "train_sample_stride": 6,
+  "folds": [
+    {
+      "train_through": "2015-03-21",
+      "validation_start": "2015-04-04",
+      "validation_end": "2015-05-15",
+      "sampled_train_rows": 509019,
+      "validation_rows": 136458
+    },
+    {
+      "train_through": "2015-07-25",
+      "validation_start": "2015-08-08",
+      "validation_end": "2015-09-18",
+      "sampled_train_rows": 577485,
+      "validation_rows": 137466
+    },
+    {
+      "train_through": "2015-11-14",
+      "validation_start": "2015-11-28",
+      "validation_end": "2016-01-08",
+      "sampled_train_rows": 638850,
+      "validation_rows": 138054
+    }
+  ],
+  "parameters": {
+    "objective": "regression_l1",
+    "num_leaves": 31,
+    "learning_rate": 0.08,
+    "min_data_in_leaf": 120,
+    "verbosity": -1,
+    "num_threads": 6,
+    "deterministic": true,
+    "force_col_wise": true,
+    "seed": 42
+  },
+  "boosting_rounds": 140,
+  "wape_tolerance": 0.001,
+  "fold_wape_tolerance": 0.0025,
+  "feature_groups": {
+    "recent_lags": [
+      "sales_lag_14d",
+      "sales_lag_21d",
+      "sales_lag_28d",
+      "sales_lag_42d",
+      "sales_lag_56d"
+    ],
+    "rolling_history": [
+      "sales_mean_7d",
+      "sales_mean_28d",
+      "sales_mean_56d",
+      "sales_std_28d",
+      "sales_nonzero_rate_28d",
+      "sales_observed_days_28d"
+    ],
+    "calendar": [
+      "day_of_week",
+      "month",
+      "day_of_month",
+      "snap_CA"
+    ],
+    "item_and_store": [
+      "item_id",
+      "store_id"
+    ],
+    "annual_history": [
+      "sales_lag_364d",
+      "sales_annual_mean_15d"
+    ],
+    "other_store_history": [
+      "other_store_sales_lag_14d",
+      "other_store_sales_mean_28d"
+    ]
+  },
+  "selected_variant": "combined_reduction",
+  "selected_groups": [
+    "recent_lags",
+    "rolling_history",
+    "calendar",
+    "annual_history"
+  ],
+  "selected_features": [
+    "sales_lag_14d",
+    "sales_lag_21d",
+    "sales_lag_28d",
+    "sales_lag_42d",
+    "sales_lag_56d",
+    "sales_mean_7d",
+    "sales_mean_28d",
+    "sales_mean_56d",
+    "sales_std_28d",
+    "sales_nonzero_rate_28d",
+    "sales_observed_days_28d",
+    "day_of_week",
+    "month",
+    "day_of_month",
+    "snap_CA",
+    "sales_lag_364d",
+    "sales_annual_mean_15d"
+  ],
+  "results": {
+    "all_features": {
+      "pooled_wape": 0.6404286882550186,
+      "folds": [
+        {
+          "absolute_error": 190150.2656606619,
+          "actual_units": 291202,
+          "wape": 0.652984064878201
+        },
+        {
+          "absolute_error": 202785.15840808753,
+          "actual_units": 334964,
+          "wape": 0.6053938883225884
+        },
+        {
+          "absolute_error": 179611.0253746785,
+          "actual_units": 267839,
+          "wape": 0.6705932495815713
+        }
+      ]
+    },
+    "without_recent_lags": {
+      "pooled_wape": 0.6450120429072347,
+      "folds": [
+        {
+          "absolute_error": 191668.47799797467,
+          "actual_units": 291202,
+          "wape": 0.6581976703387157
+        },
+        {
+          "absolute_error": 204728.3139366151,
+          "actual_units": 334964,
+          "wape": 0.6111949759873153
+        },
+        {
+          "absolute_error": 180247.1994846926,
+          "actual_units": 267839,
+          "wape": 0.6729684604732418
+        }
+      ]
+    },
+    "without_rolling_history": {
+      "pooled_wape": 0.6549413764952894,
+      "folds": [
+        {
+          "absolute_error": 195145.93214676785,
+          "actual_units": 291202,
+          "wape": 0.6701393951510218
+        },
+        {
+          "absolute_error": 205654.2031353459,
+          "actual_units": 334964,
+          "wape": 0.613959121384226
+        },
+        {
+          "absolute_error": 184720.73001155743,
+          "actual_units": 267839,
+          "wape": 0.6896707724101323
+        }
+      ]
+    },
+    "without_calendar": {
+      "pooled_wape": 0.6433605861677602,
+      "folds": [
+        {
+          "absolute_error": 191333.86130684701,
+          "actual_units": 291202,
+          "wape": 0.6570485824508314
+        },
+        {
+          "absolute_error": 204096.82487368587,
+          "actual_units": 334964,
+          "wape": 0.6093097314149756
+        },
+        {
+          "absolute_error": 179736.89465637552,
+          "actual_units": 267839,
+          "wape": 0.6710631933974347
+        }
+      ]
+    },
+    "without_item_and_store": {
+      "pooled_wape": 0.6328988836775484,
+      "folds": [
+        {
+          "absolute_error": 188783.93666456727,
+          "actual_units": 291202,
+          "wape": 0.648292033243478
+        },
+        {
+          "absolute_error": 199709.52833390122,
+          "actual_units": 334964,
+          "wape": 0.5962119163071292
+        },
+        {
+          "absolute_error": 177321.3015036782,
+          "actual_units": 267839,
+          "wape": 0.662044368085597
+        }
+      ]
+    },
+    "without_annual_history": {
+      "pooled_wape": 0.6419621877402254,
+      "folds": [
+        {
+          "absolute_error": 190506.45432251872,
+          "actual_units": 291202,
+          "wape": 0.6542072318271122
+        },
+        {
+          "absolute_error": 203106.60879710177,
+          "actual_units": 334964,
+          "wape": 0.6063535448498996
+        },
+        {
+          "absolute_error": 180304.34253107978,
+          "actual_units": 267839,
+          "wape": 0.6731818089638917
+        }
+      ]
+    },
+    "without_other_store_history": {
+      "pooled_wape": 0.6403904825493686,
+      "folds": [
+        {
+          "absolute_error": 190379.47830683208,
+          "actual_units": 291202,
+          "wape": 0.6537711908119864
+        },
+        {
+          "absolute_error": 202516.84663209284,
+          "actual_units": 334964,
+          "wape": 0.6045928715685651
+        },
+        {
+          "absolute_error": 179615.96841262333,
+          "actual_units": 267839,
+          "wape": 0.6706117048399349
+        }
+      ]
+    },
+    "sales_lag_14d": {
+      "pooled_wape": 0.8045122790140995,
+      "folds": [
+        {
+          "absolute_error": 235731.0,
+          "actual_units": 291202,
+          "wape": 0.8095102368802412
+        },
+        {
+          "absolute_error": 251148.0,
+          "actual_units": 334964,
+          "wape": 0.749776095341589
+        },
+        {
+          "absolute_error": 232359.0,
+          "actual_units": 267839,
+          "wape": 0.8675323608585754
+        }
+      ]
+    },
+    "sales_mean_28d": {
+      "pooled_wape": 0.7079082450342125,
+      "folds": [
+        {
+          "absolute_error": 211671.9472930692,
+          "actual_units": 291202,
+          "wape": 0.726890431017195
+        },
+        {
+          "absolute_error": 221388.31330797076,
+          "actual_units": 334964,
+          "wape": 0.6609316622322721
+        },
+        {
+          "absolute_error": 199813.25000077114,
+          "actual_units": 267839,
+          "wape": 0.7460199970906819
+        }
+      ]
+    },
+    "combined_reduction": {
+      "pooled_wape": 0.633647799981069,
+      "folds": [
+        {
+          "absolute_error": 188915.88134510972,
+          "actual_units": 291202,
+          "wape": 0.6487451368641346
+        },
+        {
+          "absolute_error": 200206.98855094297,
+          "actual_units": 334964,
+          "wape": 0.5976970317733935
+        },
+        {
+          "absolute_error": 177361.4315260229,
+          "actual_units": 267839,
+          "wape": 0.6621941969840945
+        }
+      ]
+    }
+  },
+  "versions": {
+    "duckdb": "2.0.1",
+    "lightgbm": "4.7.0"
+  }
+}

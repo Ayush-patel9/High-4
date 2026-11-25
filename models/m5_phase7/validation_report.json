@@ -1,0 +1,494 @@
+{
+  "forecast_lead_days": 14,
+  "strategy": "One global direct 14-day model with an as-of feature row for each forecast date.",
+  "frozen_predictors_sha256": "f52db3fe5be4795887e284cceef5f3565ffa36f9772d544be5396e2815feab89",
+  "predictors": [
+    "sales_lag_14d",
+    "sales_lag_21d",
+    "sales_lag_28d",
+    "sales_lag_42d",
+    "sales_lag_56d",
+    "sales_mean_7d",
+    "sales_mean_28d",
+    "sales_mean_56d",
+    "sales_std_28d",
+    "sales_nonzero_rate_28d",
+    "sales_observed_days_28d",
+    "day_of_week",
+    "month",
+    "day_of_month",
+    "sales_lag_364d",
+    "sales_annual_mean_15d",
+    "day_of_year",
+    "iso_week_of_year",
+    "is_new_years_day",
+    "is_thanksgiving",
+    "is_christmas_day"
+  ],
+  "categorical_values": {
+    "day_of_week": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "month": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  "tuning_folds": [
+    {
+      "validation_start": "2015-04-04",
+      "validation_end": "2015-05-15",
+      "fit_through": "2015-03-21",
+      "train_rows": 3052537,
+      "validation_rows": 136458
+    },
+    {
+      "validation_start": "2015-08-08",
+      "validation_end": "2015-09-18",
+      "fit_through": "2015-07-25",
+      "train_rows": 3463783,
+      "validation_rows": 137466
+    }
+  ],
+  "hyperparameter_trials": [
+    {
+      "configuration": "reference",
+      "changes": {},
+      "rounds": 80,
+      "pooled_wape": 0.6216030922558201,
+      "folds": [
+        {
+          "absolute_error": 189214.12681270644,
+          "actual_units": 291202,
+          "wape": 0.6497693244301428
+        },
+        {
+          "absolute_error": 200012.59505275142,
+          "actual_units": 334964,
+          "wape": 0.5971166903092614
+        }
+      ]
+    },
+    {
+      "configuration": "reference",
+      "changes": {},
+      "rounds": 140,
+      "pooled_wape": 0.6213588264345039,
+      "folds": [
+        {
+          "absolute_error": 189176.77732079776,
+          "actual_units": 291202,
+          "wape": 0.6496410646932294
+        },
+        {
+          "absolute_error": 199896.99359238983,
+          "actual_units": 334964,
+          "wape": 0.5967715742360069
+        }
+      ]
+    },
+    {
+      "configuration": "reference",
+      "changes": {},
+      "rounds": 220,
+      "pooled_wape": 0.621180011952632,
+      "folds": [
+        {
+          "absolute_error": 189065.03507810307,
+          "actual_units": 291202,
+          "wape": 0.649257337099687
+        },
+        {
+          "absolute_error": 199896.76828622865,
+          "actual_units": 334964,
+          "wape": 0.5967709016080195
+        }
+      ]
+    },
+    {
+      "configuration": "more_leaves",
+      "changes": {
+        "num_leaves": 63,
+        "min_data_in_leaf": 200
+      },
+      "rounds": 80,
+      "pooled_wape": 0.6201687143302812,
+      "folds": [
+        {
+          "absolute_error": 188969.026518715,
+          "actual_units": 291202,
+          "wape": 0.6489276396409194
+        },
+        {
+          "absolute_error": 199359.53665861988,
+          "actual_units": 334964,
+          "wape": 0.5951670527537881
+        }
+      ]
+    },
+    {
+      "configuration": "more_leaves",
+      "changes": {
+        "num_leaves": 63,
+        "min_data_in_leaf": 200
+      },
+      "rounds": 140,
+      "pooled_wape": 0.6199323948350495,
+      "folds": [
+        {
+          "absolute_error": 188904.35433771877,
+          "actual_units": 291202,
+          "wape": 0.6487055526326013
+        },
+        {
+          "absolute_error": 199276.23360656484,
+          "actual_units": 334964,
+          "wape": 0.5949183602015884
+        }
+      ]
+    },
+    {
+      "configuration": "more_leaves",
+      "changes": {
+        "num_leaves": 63,
+        "min_data_in_leaf": 200
+      },
+      "rounds": 220,
+      "pooled_wape": 0.619931580409736,
+      "folds": [
+        {
+          "absolute_error": 188904.23473592172,
+          "actual_units": 291202,
+          "wape": 0.6487051419149653
+        },
+        {
+          "absolute_error": 199275.843242921,
+          "actual_units": 334964,
+          "wape": 0.5949171948117439
+        }
+      ]
+    },
+    {
+      "configuration": "recent_history",
+      "changes": {
+        "weight_half_life_days": 540
+      },
+      "rounds": 80,
+      "pooled_wape": 0.624139098527955,
+      "folds": [
+        {
+          "absolute_error": 189529.3522381031,
+          "actual_units": 291202,
+          "wape": 0.6508518218903137
+        },
+        {
+          "absolute_error": 201285.33053075237,
+          "actual_units": 334964,
+          "wape": 0.6009163090085871
+        }
+      ]
+    },
+    {
+      "configuration": "recent_history",
+      "changes": {
+        "weight_half_life_days": 540
+      },
+      "rounds": 140,
+      "pooled_wape": 0.6244757297666033,
+      "folds": [
+        {
+          "absolute_error": 189773.68372834148,
+          "actual_units": 291202,
+          "wape": 0.6516908665748913
+        },
+        {
+          "absolute_error": 201251.78607669345,
+          "actual_units": 334964,
+          "wape": 0.6008161655482185
+        }
+      ]
+    },
+    {
+      "configuration": "recent_history",
+      "changes": {
+        "weight_half_life_days": 540
+      },
+      "rounds": 220,
+      "pooled_wape": 0.6244745063505421,
+      "folds": [
+        {
+          "absolute_error": 189773.50218812592,
+          "actual_units": 291202,
+          "wape": 0.651690243158103
+        },
+        {
+          "absolute_error": 201251.20155536762,
+          "actual_units": 334964,
+          "wape": 0.6008144205209145
+        }
+      ]
+    }
+  ],
+  "point_configuration": {
+    "name": "more_leaves",
+    "parameters": {
+      "objective": "regression_l1",
+      "num_leaves": 63,
+      "learning_rate": 0.08,
+      "min_data_in_leaf": 200,
+      "verbosity": -1,
+      "num_threads": 6,
+      "deterministic": true,
+      "force_col_wise": true,
+      "seed": 42
+    },
+    "rounds": 220
+  },
+  "stocking_cost": {
+    "status": "Provisional validation assumption. The brief does not specify weights or normalization.",
+    "underage_cost": 2.0,
+    "overage_cost": 1.0,
+    "normalizer": "total observed units sold",
+    "formula": "(underage_cost * total short units + overage_cost * total excess units) / total observed units sold"
+  },
+  "policy_tuning": {
+    "margin_candidates": [
+      {
+        "margin": 0,
+        "understock_units": 195796.0,
+        "overstock_units": 253686.0,
+        "stocked_units": 684056.0,
+        "actual_units": 626166,
+        "cost": 645278.0,
+        "nsc": 1.0305222576760795
+      },
+      {
+        "margin": 0.25,
+        "understock_units": 176892.0,
+        "overstock_units": 291145.0,
+        "stocked_units": 740419.0,
+        "actual_units": 626166,
+        "cost": 644929.0,
+        "nsc": 1.0299648974872477
+      },
+      {
+        "margin": 0.5,
+        "understock_units": 167140.0,
+        "overstock_units": 310809.0,
+        "stocked_units": 769835.0,
+        "actual_units": 626166,
+        "cost": 645089.0,
+        "nsc": 1.0302204207829873
+      },
+      {
+        "margin": 0.75,
+        "understock_units": 157508.0,
+        "overstock_units": 332800.0,
+        "stocked_units": 801458.0,
+        "actual_units": 626166,
+        "cost": 647816.0,
+        "nsc": 1.0345754959547468
+      },
+      {
+        "margin": 1,
+        "understock_units": 134383.0,
+        "overstock_units": 466197.0,
+        "stocked_units": 957980.0,
+        "actual_units": 626166,
+        "cost": 734963.0,
+        "nsc": 1.1737510500410435
+      },
+      {
+        "margin": 1.5,
+        "understock_units": 117399.0,
+        "overstock_units": 534992.0,
+        "stocked_units": 1043759.0,
+        "actual_units": 626166,
+        "cost": 769790.0,
+        "nsc": 1.229370486420534
+      },
+      {
+        "margin": 2,
+        "understock_units": 98832.0,
+        "overstock_units": 704570.0,
+        "stocked_units": 1231904.0,
+        "actual_units": 626166,
+        "cost": 902234.0,
+        "nsc": 1.4408862825512723
+      },
+      {
+        "margin": 2.5,
+        "understock_units": 88225.0,
+        "overstock_units": 779742.0,
+        "stocked_units": 1317683.0,
+        "actual_units": 626166,
+        "cost": 956192.0,
+        "nsc": 1.5270583199982113
+      },
+      {
+        "margin": 3,
+        "understock_units": 76695.0,
+        "overstock_units": 956357.0,
+        "stocked_units": 1505828.0,
+        "actual_units": 626166,
+        "cost": 1109747.0,
+        "nsc": 1.7722888179811742
+      },
+      {
+        "margin": 4,
+        "understock_units": 61904.0,
+        "overstock_units": 1215490.0,
+        "stocked_units": 1779752.0,
+        "actual_units": 626166,
+        "cost": 1339298.0,
+        "nsc": 2.138886493357991
+      },
+      {
+        "margin": 5,
+        "understock_units": 51477.0,
+        "overstock_units": 1478987.0,
+        "stocked_units": 2053676.0,
+        "actual_units": 626166,
+        "cost": 1581941.0,
+        "nsc": 2.52639236240869
+      }
+    ],
+    "selected_margin": 0.25,
+    "quantile_alpha": 0.6666666666666666,
+    "quantity_rounding": "ceiling for derived policies",
+    "policy": "safety_margin",
+    "pooled_costs": {
+      "q_equal_y_hat": {
+        "understock_units": 258201.7312075214,
+        "overstock_units": 129978.34677132129,
+        "stocked_units": 497942.61556379986,
+        "actual_units": 626166,
+        "cost": 646381.8091863641,
+        "nsc": 1.0322850636833747
+      },
+      "safety_margin": {
+        "understock_units": 176892.0,
+        "overstock_units": 291145.0,
+        "stocked_units": 740419.0,
+        "actual_units": 626166,
+        "cost": 644929.0,
+        "nsc": 1.0299648974872477
+      },
+      "quantile": {
+        "understock_units": 127226.0,
+        "overstock_units": 393413.0,
+        "stocked_units": 892353.0,
+        "actual_units": 626166,
+        "cost": 647865.0,
+        "nsc": 1.0346537499640671
+      }
+    }
+  },
+  "latest_development_validation": {
+    "validation_start": "2015-11-28",
+    "validation_end": "2016-01-08",
+    "fit_through": "2015-11-14",
+    "train_rows": 3831588,
+    "validation_rows": 138054,
+    "forecast_comparison": {
+      "seasonal_naive": {
+        "absolute_error": 232359.0,
+        "actual_units": 267839,
+        "wape": 0.8675323608585754,
+        "q_equal_y_hat": {
+          "understock_units": 114306.0,
+          "overstock_units": 118053.0,
+          "stocked_units": 271586.0,
+          "actual_units": 267839,
+          "cost": 346665.0,
+          "nsc": 1.2943036675017454
+        }
+      },
+      "moving_average": {
+        "absolute_error": 199813.25000077114,
+        "actual_units": 267839,
+        "wape": 0.7460199970906819,
+        "q_equal_y_hat": {
+          "understock_units": 91601.89288914204,
+          "overstock_units": 108211.3571116291,
+          "stocked_units": 284448.46875,
+          "actual_units": 267839,
+          "cost": 291415.1428899132,
+          "nsc": 1.0880235622516257
+        }
+      },
+      "series_average": {
+        "absolute_error": 273110.6472573856,
+        "actual_units": 267839,
+        "wape": 1.0196821495651702,
+        "q_equal_y_hat": {
+          "understock_units": 92953.23951653673,
+          "overstock_units": 180157.40774084884,
+          "stocked_units": 355043.16822431213,
+          "actual_units": 267839,
+          "cost": 366063.8867739223,
+          "nsc": 1.3667310838747244
+        }
+      },
+      "lightgbm": {
+        "absolute_error": 173141.66743236556,
+        "actual_units": 267839,
+        "wape": 0.6464393439057253,
+        "q_equal_y_hat": {
+          "understock_units": 114101.46422548033,
+          "overstock_units": 59040.20320688522,
+          "stocked_units": 212777.73898140487,
+          "actual_units": 267839,
+          "cost": 287243.13165784586,
+          "nsc": 1.0724469985993297
+        }
+      }
+    },
+    "policy_comparison": {
+      "q_equal_y_hat": {
+        "understock_units": 114101.46422548033,
+        "overstock_units": 59040.20320688522,
+        "stocked_units": 212777.73898140487,
+        "actual_units": 267839,
+        "cost": 287243.13165784586,
+        "nsc": 1.0724469985993297
+      },
+      "safety_margin": {
+        "understock_units": 76649.0,
+        "overstock_units": 145403.0,
+        "stocked_units": 336593.0,
+        "actual_units": 267839,
+        "cost": 298701.0,
+        "nsc": 1.1152259379701985
+      },
+      "quantile": {
+        "understock_units": 57797.0,
+        "overstock_units": 187953.0,
+        "stocked_units": 397995.0,
+        "actual_units": 267839,
+        "cost": 303547.0,
+        "nsc": 1.1333188967999432
+      }
+    }
+  },
+  "library_versions": {
+    "duckdb": "2.0.1",
+    "lightgbm": "4.7.0"
+  }
+}

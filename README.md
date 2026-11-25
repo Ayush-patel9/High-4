@@ -1,1 +1,31 @@
 # High-4
+
+High-4 forecasts daily product–store sales and compares stocking policies 14 days ahead. It uses 4,548,856 Walmart M5 daily observations for 823 products at four California stores. The forecast target is observed units sold.
+
+The global LightGBM model achieved **64.64% WAPE on development validation**, compared with 74.60% for the best simple baseline. The January 9–June 19, 2016 holdout is reserved for final evaluation. Stocking-cost results use the provisional assumptions documented in the validation report.
+
+## Reproduce from a fresh clone
+
+Use Python 3.12. On macOS, LightGBM requires the OpenMP runtime `libomp`.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/prepare_m5_subset.py
+python scripts/clean_m5.py
+python scripts/split_m5_data.py
+python scripts/audit_m5_data.py --cleaning-only
+python scripts/build_m5_features.py
+python -m unittest discover -s tests -v
+python scripts/train_m5_models.py --output-dir models/m5_phase7_reproduced
+```
+
+The preparation script downloads a pinned [AutoGluon M5 release](https://huggingface.co/datasets/autogluon/fev_datasets/blob/c1ac4ab07c90fed2da7c54d320ee9ded72a74dfe/m5/1D/train-00000-of-00001.parquet), verifies its checksum, and creates the California `FOODS_3` subset under `data/`. The data partitions, feature Parquets, and row-level predictions are generated locally. Training reads development data and the committed [frozen feature list](reports/m5_final_feature_selection.json).
+
+## Project files
+
+- [Problem statement](Topic3_Retail_Stock_Planning.pdf) and [project decision log](BRAIN.md)
+- [Dataset selection and data audit](reports/m5_data_audit.md)
+- [Validation report](models/m5_phase7/validation_report.json)
+- [Point forecast model](models/m5_phase7/point_model.txt) and [stocking quantile model](models/m5_phase7/quantile_model.txt)
