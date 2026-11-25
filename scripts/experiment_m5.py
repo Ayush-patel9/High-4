@@ -77,11 +77,11 @@ def main():
         staged.mkdir()
         db.read_parquet(DEVELOPMENT_FILES).create_view("development")
         # Fail closed rather than silently filtering a contaminated input.
-        if db.sql("SELECT count(*) FROM development WHERE date >= ?", params=[holdout_start]).fetchone()[0]:
+        if db.sql("SELECT count(*) FROM development WHERE date >= ?", params=[holdout_start]).fetchall()[0][0]:
             raise ValueError("Development input contains holdout dates")
-        if db.sql("SELECT count(*) - count(DISTINCT (series_id, date)) FROM development").fetchone()[0]:
+        if db.sql("SELECT count(*) - count(DISTINCT (series_id, date)) FROM development").fetchall()[0][0]:
             raise ValueError("Duplicate development keys")
-        if db.sql("SELECT count(*) FROM development WHERE units_sold IS NULL OR NOT isfinite(units_sold) OR units_sold < 0").fetchone()[0]:
+        if db.sql("SELECT count(*) FROM development WHERE units_sold IS NULL OR NOT isfinite(units_sold) OR units_sold < 0").fetchall()[0][0]:
             raise ValueError("Invalid development labels")
         build_experiment_features(db)
         trials, folds = {}, []

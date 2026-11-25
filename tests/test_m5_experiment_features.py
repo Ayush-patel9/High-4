@@ -19,7 +19,7 @@ def row(change_after=500, missing=-1):
             FROM range(401) days(i) WHERE i != ?""", [change_after, missing])
         build_experiment_features(db)
         result = db.sql("SELECT * FROM features WHERE date = DATE '2014-01-01' + 400")
-        return dict(zip(result.columns, result.fetchone()))
+        return dict(zip(result.columns, result.fetchall()[0]))
 
 
 class ExperimentFeatureTest(unittest.TestCase):
@@ -49,7 +49,7 @@ class ExperimentFeatureTest(unittest.TestCase):
                 list(false) AS snap_CA FROM range(100) days(i)""").write_parquet(str(path))
             _, _, n_test, test_start = expand_development(db, path)
             self.assertEqual(n_test, 10)
-            count, maximum, last = db.sql("SELECT count(*), max(units_sold), max(date) FROM development").fetchone()
+            count, maximum, last = db.sql("SELECT count(*), max(units_sold), max(date) FROM development").fetchall()[0]
             self.assertEqual((count, maximum), (90, 89))
             self.assertLess(last, test_start)
 

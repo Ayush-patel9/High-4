@@ -17,7 +17,7 @@ from split_m5_data import SPLIT_DIR, VALIDATION_DAYS, FORECAST_LEAD, partition_s
 def expand_development(db, source):
     db.read_parquet(str(source)).filter("state_id = 'CA' AND dept_id = 'FOODS_3'").create_view("raw")
     # Dates alone define the protocol; no target statistics enter the split.
-    end = db.sql("SELECT max(list_max(timestamp))::DATE FROM raw").fetchone()[0]
+    end = db.sql("SELECT max(list_max(timestamp))::DATE FROM raw").fetchall()[0][0]
     start = date(2012, 1, 1)
     days = (end - start).days + 1
     n_test = round(0.1 * days)
@@ -50,7 +50,7 @@ def main():
         prepare_source(source, work / RAW_FILENAME)
         start, end, n_test, test_start = expand_development(db, source)
         invalid = db.sql("""SELECT count(*) FROM development WHERE units_sold IS NULL
-            OR NOT isfinite(units_sold) OR units_sold < 0 OR units_sold != trunc(units_sold)""").fetchone()[0]
+            OR NOT isfinite(units_sold) OR units_sold < 0 OR units_sold != trunc(units_sold)""").fetchall()[0][0]
         if invalid:
             raise ValueError("Invalid development targets require an explicit cleaning decision")
         validation_start = test_start - timedelta(days=VALIDATION_DAYS)
@@ -66,7 +66,7 @@ def main():
         manifest = {
             "development": partitions, "forecast_lead_days": FORECAST_LEAD,
             "first_validation_cutoff": cutoff,
-            "first_validation_fit_rows": db.sql("SELECT count(*) FROM development WHERE date <= ?", params=[cutoff]).fetchone()[0],
+            "first_validation_fit_rows": db.sql("SELECT count(*) FROM development WHERE date <= ?", params=[cutoff]).fetchall()[0][0],
             "holdout": {"start_date": test_start, "end_date": end, "days": n_test,
                         "status": "not materialized or scored"},
             "timeline": {"start_date": start, "end_date": end, "days": (end-start).days+1},
