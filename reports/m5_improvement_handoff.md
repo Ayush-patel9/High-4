@@ -29,7 +29,9 @@ the original model and pipeline for comparison.
   rather than averaging fold percentages. Keep the reference on exact ties.
 - **Reproducibility:** save the frozen selection before scoring the latest block,
   model files, predictions, input hashes, package versions, cutoff dates, and scores.
-  Added synthetic tests and Linux CI; CI does not download or score the real dataset.
+  Added synthetic tests and Linux CI. A separate experiment job on this branch
+  runs only after tests pass, prepares development rows, trains, and uploads
+  artifacts. Test jobs themselves do not download the real dataset.
 
 The new experiment reports `q = y_hat` for both models, provisional NSC, shortage,
 excess, and signed bias. Existing safety-margin/quantile scripts remain available.
@@ -95,12 +97,16 @@ normalized by observed sales; confirm these with the instructor.
 ## Execution status in this change
 
 - Python compilation and four dependency-free selection tests passed locally.
-- Full feature/leakage tests and real-data training could not run: Windows
+- Local feature/leakage tests and real-data training could not run: Windows
   Application Control blocked loading the pinned DuckDB native library with
   `ImportError: DLL load failed ... An Application Control policy has blocked this file`.
-- No dataset was downloaded, no holdout was materialized or evaluated, and no
-  new accuracy result is claimed. The new SQL tests and training must pass on an
-  approved compatible environment before this branch is promoted.
+- All 14 tests subsequently passed on GitHub's Linux runner, and development-only
+  preparation succeeded. Full-data training runs there without changing Windows
+  security settings. No holdout partition is materialized or evaluated.
 
-The practical improvement delivered here is a reproducible, protected experiment
-for testing stronger predictors. An actual accuracy gain remains unverified.
+Training is running in [GitHub Actions run 45673866800](https://github.com/Ayush-patel9/High-4/actions/runs/45673866800)
+against code commit `413a0b8`. The `m5-development-experiment` artifact will contain
+the models, predictions, selection, and validation report if training succeeds.
+An accuracy improvement is not yet established. This note and the complete
+implementation are committed independently of the running job, so teammates can
+continue from the branch even if the authoring session ends.
