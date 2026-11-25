@@ -28,4 +28,5 @@ The preparation script downloads a pinned [AutoGluon M5 release](https://hugging
 - [Problem statement](Topic3_Retail_Stock_Planning.pdf) and [project decision log](BRAIN.md)
 - [Dataset selection and data audit](reports/m5_data_audit.md)
 - [Validation report](models/m5_phase7/validation_report.json)
+- [Development error analysis and stocking trade-offs](reports/m5_validation_diagnostics.md), including the command for reproducing store, volume, and zero-sales comparisons from Phase 7 predictions
 - [Point forecast model](models/m5_phase7/point_model.txt) and [stocking quantile model](models/m5_phase7/quantile_model.txt)
