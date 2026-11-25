@@ -214,6 +214,13 @@ def main():
             "quantile": stocking_metrics(tuning_actual, np.concatenate(quantile_trials), *costs),
         }
         chosen_policy = min(tuning_stocking, key=lambda policy: tuning_stocking[policy]["nsc"])
+        for (fold, fold_actual, predictions), quantile_quantity in zip(tuning_folds, quantile_trials, strict=True):
+            fold_point = predictions[(configuration, rounds)]
+            fold["policy_comparison"] = {
+                "q_equal_y_hat": stocking_metrics(fold_actual, fold_point, *costs),
+                "safety_margin": stocking_metrics(fold_actual, np.ceil(fold_point + margin), *costs),
+                "quantile": stocking_metrics(fold_actual, quantile_quantity, *costs),
+            }
 
         print("Fitting point and quantile models for the latest validation block", flush=True)
         train, validation, categories, comparison = load_fold(
