@@ -25,7 +25,7 @@ def expand_development(db, source):
     db.execute("""
         CREATE TEMP TABLE development AS
         WITH bounded AS (
-            SELECT *, len(list_filter(timestamp, t -> t < ?::DATE)) AS n
+            SELECT *, len(list_filter(timestamp, lambda t: t < ?::DATE)) AS n
             FROM raw
         ), expanded AS (
             SELECT id AS series_id, item_id, store_id,
