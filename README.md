@@ -4,6 +4,16 @@ High-4 forecasts daily product–store sales and compares stocking policies 14 d
 
 The global LightGBM model achieved **64.64% WAPE on development validation**, compared with 74.60% for the best simple baseline. The January 9–June 19, 2016 holdout is reserved for final evaluation. Stocking-cost results use the provisional assumptions documented in the validation report.
 
+## Dashboard
+
+Open [dashboard/index.html](dashboard/index.html) in a browser. It uses the saved Phase 7 development predictions to compare sales, forecast errors, and stocking policies. Filter by store or date, overlay a forecast baseline, and use the cost simulator to compare the saved stocking policies under different shortage and excess costs. CSV exports include the active store and date filters. Exports from Stock policies also include the active cost scenario.
+
+After reproducing the Phase 7 run, refresh the dashboard data from its validation artifacts:
+
+```sh
+python scripts/export_m5_dashboard.py --model-dir models/m5_phase7_reproduced
+```
+
 ## Reproduce from a fresh clone
 
 Use Python 3.12. On macOS, LightGBM requires the OpenMP runtime `libomp`.
