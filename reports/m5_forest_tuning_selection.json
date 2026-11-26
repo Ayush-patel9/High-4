@@ -1,0 +1,193 @@
+{
+  "selection_rule": "Minimize pooled WAPE subject to >=0.25 pp pooled improvement and <=0.25 pp regression on every fold",
+  "selection": "lightgbm_reference",
+  "best_pooled_challenger": "seasonal_l1_110",
+  "best_standalone_forest": "random_forest_log",
+  "folds": [
+    {
+      "validation_start": "2015-04-04",
+      "validation_end": "2015-05-15",
+      "fit_through": "2015-03-21",
+      "train_rows": 3052537,
+      "validation_rows": 136458
+    },
+    {
+      "validation_start": "2015-08-08",
+      "validation_end": "2015-09-18",
+      "fit_through": "2015-07-25",
+      "train_rows": 3463783,
+      "validation_rows": 137466
+    },
+    {
+      "validation_start": "2015-10-03",
+      "validation_end": "2015-11-13",
+      "fit_through": "2015-09-19",
+      "train_rows": 3647516,
+      "validation_rows": 138054
+    }
+  ],
+  "trials": {
+    "lightgbm_reference": {
+      "pooled_wape": 0.6223256601406879,
+      "fold_scores": [
+        {
+          "absolute_error": 188904.23473592172,
+          "actual_units": 291202,
+          "wape": 0.6487051419149653
+        },
+        {
+          "absolute_error": 199275.843242921,
+          "actual_units": 334964,
+          "wape": 0.5949171948117439
+        },
+        {
+          "absolute_error": 201450.45895503386,
+          "actual_units": 321297,
+          "wape": 0.6269914096771332
+        }
+      ]
+    },
+    "random_forest": {
+      "pooled_wape": 0.6901587052730378,
+      "fold_scores": [
+        {
+          "absolute_error": 210212.97389540868,
+          "actual_units": 291202,
+          "wape": 0.721880254584133
+        },
+        {
+          "absolute_error": 220098.49530624953,
+          "actual_units": 334964,
+          "wape": 0.6570810454444345
+        },
+        {
+          "absolute_error": 223588.36817245005,
+          "actual_units": 321297,
+          "wape": 0.6958931087823729
+        }
+      ]
+    },
+    "random_forest_log": {
+      "pooled_wape": 0.6610224080427426,
+      "fold_scores": [
+        {
+          "absolute_error": 200464.5513011181,
+          "actual_units": 291202,
+          "wape": 0.6884037585631901
+        },
+        {
+          "absolute_error": 212356.37203218442,
+          "actual_units": 334964,
+          "wape": 0.6339677458836902
+        },
+        {
+          "absolute_error": 213473.35045809852,
+          "actual_units": 321297,
+          "wape": 0.6644112782195244
+        }
+      ]
+    },
+    "extra_trees_log": {
+      "pooled_wape": 0.6723405788746308,
+      "fold_scores": [
+        {
+          "absolute_error": 204389.77279496615,
+          "actual_units": 291202,
+          "wape": 0.7018831354007395
+        },
+        {
+          "absolute_error": 215278.70130055794,
+          "actual_units": 334964,
+          "wape": 0.6426920543716875
+        },
+        {
+          "absolute_error": 217349.34778677032,
+          "actual_units": 321297,
+          "wape": 0.6764748746075137
+        }
+      ]
+    },
+    "blend_forest_15": {
+      "pooled_wape": 0.6259279210750875,
+      "fold_scores": [
+        {
+          "absolute_error": 190050.66317529886,
+          "actual_units": 291202,
+          "wape": 0.6526420257254375
+        },
+        {
+          "absolute_error": 200493.11987492366,
+          "actual_units": 334964,
+          "wape": 0.5985512469248148
+        },
+        {
+          "absolute_error": 202499.76283534314,
+          "actual_units": 321297,
+          "wape": 0.6302572474543588
+        }
+      ]
+    },
+    "blend_forest_30": {
+      "pooled_wape": 0.630326285586988,
+      "fold_scores": [
+        {
+          "absolute_error": 191419.59012956917,
+          "actual_units": 291202,
+          "wape": 0.6573429788585559
+        },
+        {
+          "absolute_error": 201989.27669047058,
+          "actual_units": 334964,
+          "wape": 0.6030178666676734
+        },
+        {
+          "absolute_error": 203801.96670106467,
+          "actual_units": 321297,
+          "wape": 0.6343102073815338
+        }
+      ]
+    },
+    "seasonal_l1_110": {
+      "pooled_wape": 0.6232368174828286,
+      "fold_scores": [
+        {
+          "absolute_error": 189066.5381884639,
+          "actual_units": 291202,
+          "wape": 0.6492624988443207
+        },
+        {
+          "absolute_error": 199567.66742695327,
+          "actual_units": 334964,
+          "wape": 0.595788405401635
+        },
+        {
+          "absolute_error": 201859.61918731598,
+          "actual_units": 321297,
+          "wape": 0.6282648738933634
+        }
+      ]
+    },
+    "seasonal_l1_220": {
+      "pooled_wape": 0.6232933124598086,
+      "fold_scores": [
+        {
+          "absolute_error": 189101.63986872937,
+          "actual_units": 291202,
+          "wape": 0.6493830395008597
+        },
+        {
+          "absolute_error": 199561.24291244865,
+          "actual_units": 334964,
+          "wape": 0.5957692256852934
+        },
+        {
+          "absolute_error": 201884.46892192954,
+          "actual_units": 321297,
+          "wape": 0.6283422158374636
+        }
+      ]
+    }
+  },
+  "forest_training_rows_cap": 250000,
+  "seed": 42
+}
