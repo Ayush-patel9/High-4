@@ -6,12 +6,16 @@ For strict physical separation, obtain development partitions from a custodian.
 """
 import json
 from datetime import date, timedelta
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
 
 from prepare_m5_subset import DATA_DIR, RAW_FILENAME, prepare_source
-from split_m5_data import SPLIT_DIR, VALIDATION_DAYS, FORECAST_LEAD, partition_summary
+from split_m5_data import VALIDATION_DAYS, FORECAST_LEAD, partition_summary
+
+
+EXPERIMENT_SPLIT_DIR = DATA_DIR / "m5_experiment_splits"
 
 
 def expand_development(db, source):
@@ -40,11 +44,10 @@ def expand_development(db, source):
 
 
 def main():
-    if SPLIT_DIR.exists():
-        raise ValueError(f"Refusing to replace {SPLIT_DIR}")
+    if EXPERIMENT_SPLIT_DIR.exists():
+        raise ValueError(f"Refusing to replace {EXPERIMENT_SPLIT_DIR}")
     DATA_DIR.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=DATA_DIR) as work, duckdb.connect(config={"threads": 4}) as db:
-        from pathlib import Path
         work = Path(work)
         source = DATA_DIR / RAW_FILENAME
         prepare_source(source, work / RAW_FILENAME)
@@ -72,7 +75,7 @@ def main():
             "timeline": {"start_date": start, "end_date": end, "days": (end-start).days+1},
         }
         (staged / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str) + "\n")
-        staged.rename(SPLIT_DIR)
+        staged.rename(EXPERIMENT_SPLIT_DIR)
         print(json.dumps(manifest, indent=2, default=str))
 
 

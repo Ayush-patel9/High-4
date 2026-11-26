@@ -17,8 +17,9 @@ import numpy as np
 from build_m5_features import EXTRA_FEATURES, GROUPS
 from m5_feature_sql import build_feature_table, historical
 from m5_experiment_protocol import choose_trial
+from prepare_m5_development import EXPERIMENT_SPLIT_DIR
 from select_m5_features import EARLIER_FOLDS
-from split_m5_data import DEVELOPMENT_FILES, FORECAST_LEAD, MANIFEST, VALIDATION_DAYS
+from split_m5_data import FORECAST_LEAD, SPLIT_DIR, TRAIN_FILE, VALIDATION_FILE, VALIDATION_DAYS
 from train_m5_models import FROZEN_FEATURES, fit_model, load_fold, predict, point_metrics, stocking_metrics
 
 
@@ -51,14 +52,34 @@ def build_experiment_features(db):
     db.execute("CREATE TEMP VIEW development_features AS SELECT *, date - 14 AS forecast_cutoff FROM features")
 
 
+def check_validation_coverage(validation, expected):
+    dates = validation["date"]
+    start = date.fromisoformat(expected["start_date"])
+    end = date.fromisoformat(expected["end_date"])
+    if (
+        len(validation) != expected["rows"]
+        or dates.nunique() != (end - start).days + 1
+        or dates.nunique() != expected["days"]
+        or dates.min().date() != start
+        or dates.max().date() != end
+    ):
+        raise ValueError("Scored validation rows or dates differ from the split manifest")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=Path("models/m5_experiment"))
+    parser.add_argument("--split-dir", type=Path,
+                        help="Directory containing manifest.json and the development partitions")
     args = parser.parse_args()
+    split_dir = args.split_dir
+    if split_dir is None:
+        split_dir = EXPERIMENT_SPLIT_DIR if EXPERIMENT_SPLIT_DIR.exists() else SPLIT_DIR
+    development_files = [str(split_dir / path) for path in (TRAIN_FILE, VALIDATION_FILE)]
     output = args.output_dir.resolve()
     if output.exists():
         parser.error(f"Refusing to overwrite {output}")
-    split = json.loads(MANIFEST.read_text())
+    split = json.loads((split_dir / "manifest.json").read_text())
     frozen = json.loads(FROZEN_FEATURES.read_text())
     start = date.fromisoformat(split["development"]["validation"]["start_date"])
     end = date.fromisoformat(split["development"]["validation"]["end_date"])
@@ -75,7 +96,7 @@ def main():
     ) as db:
         staged = Path(work)/"results"
         staged.mkdir()
-        db.read_parquet(DEVELOPMENT_FILES).create_view("development")
+        db.read_parquet(development_files).create_view("development")
         # Fail closed rather than silently filtering a contaminated input.
         if db.sql("SELECT count(*) FROM development WHERE date >= ?", params=[holdout_start]).fetchall()[0][0]:
             raise ValueError("Development input contains holdout dates")
@@ -110,6 +131,7 @@ def main():
         (staged/"selection.json").write_text(json.dumps(selection, indent=2)+"\n")
         print(f"Frozen selection: {selected}, {rounds} rounds", flush=True)
         train, valid, categories, meta = load_fold(db, expanded, categorical, start, end)
+        check_validation_coverage(valid, split["development"]["validation"])
         y = valid.units_sold.to_numpy()
         predictions = valid[["series_id", "date", "forecast_cutoff", "units_sold"]].copy()
         results = {}
@@ -124,7 +146,7 @@ def main():
             print(f"Latest development {name}: {results[name]['wape']:.4%}", flush=True)
         db.from_df(predictions).write_parquet(str(staged/"validation_predictions.parquet"), compression="zstd")
         input_hashes = {}
-        for p in DEVELOPMENT_FILES:
+        for p in development_files:
             with open(p, "rb") as source:
                 input_hashes[Path(p).name] = hashlib.file_digest(source, "sha256").hexdigest()
         report = {"latest_development": meta, "results": results, "categorical_values": categories,

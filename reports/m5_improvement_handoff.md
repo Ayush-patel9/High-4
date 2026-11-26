@@ -77,8 +77,9 @@ python -m unittest discover -s tests -v
 python scripts/experiment_m5.py --output-dir models/m5_experiment
 ```
 
-With existing development partitions and `data/splits/manifest.json`, run only
-the tests and experiment. Real training uses all eligible training rows, not a
+The preparer writes its reduced schema to `data/m5_experiment_splits/`. To use
+existing Phase 7 partitions, skip preparation and pass `--split-dir data/splits`
+to the experiment. The latest scored rows and dates must match the split manifest. Real training uses all eligible training rows, not a
 small sampled benchmark. Outputs are local and ignored by Git:
 
 - `selection.json`: all earlier-fold trials and the frozen choice.

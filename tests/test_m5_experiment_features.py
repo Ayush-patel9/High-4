@@ -1,13 +1,18 @@
+import json
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from experiment_m5 import NEW_FEATURES, build_experiment_features
+from experiment_m5 import NEW_FEATURES, build_experiment_features, check_validation_coverage
+import prepare_m5_development as prepare
 from prepare_m5_development import expand_development
+from split_m5_data import SPLIT_DIR
 
 
 def row(change_after=500, missing=-1):
@@ -39,6 +44,17 @@ class ExperimentFeatureTest(unittest.TestCase):
         self.assertEqual(missing["weekday_mean_8w"], sum(range(337, 380, 7))/7)
         self.assertEqual(original["sales_mean_84d"], (303+386)/2)
 
+    def test_latest_scored_rows_and_dates_match_manifest(self):
+        dates = pd.date_range("2015-11-28", periods=3)
+        frame = pd.DataFrame({"date": dates.repeat(2)})
+        expected = {"start_date": "2015-11-28", "end_date": "2015-11-30", "days": 3, "rows": 6}
+        check_validation_coverage(frame, expected)
+        missing_day = frame[frame.date != dates[1]]
+        cases = (frame.iloc[1:], missing_day, pd.concat([missing_day, frame.iloc[:2]]))
+        for incomplete in cases:
+            with self.subTest(dates=incomplete.date.tolist()), self.assertRaisesRegex(ValueError, "manifest"):
+                check_validation_coverage(incomplete, expected)
+
     def test_bootstrap_never_expands_holdout_targets(self):
         with TemporaryDirectory() as work, duckdb.connect() as db:
             path = Path(work)/"source.parquet"
@@ -52,6 +68,23 @@ class ExperimentFeatureTest(unittest.TestCase):
             count, maximum, last = db.sql("SELECT count(*), max(units_sold), max(date) FROM development").fetchall()[0]
             self.assertEqual((count, maximum), (90, 89))
             self.assertLess(last, test_start)
+
+            data_dir = Path(work)
+            phase7 = data_dir / SPLIT_DIR.name
+            phase7.mkdir()
+            marker = phase7 / "manifest.json"
+            marker.write_text("original Phase 7 manifest")
+            experiment_dir = data_dir / prepare.EXPERIMENT_SPLIT_DIR.name
+            with patch.object(prepare, "DATA_DIR", data_dir), patch.object(
+                prepare, "EXPERIMENT_SPLIT_DIR", experiment_dir
+            ), patch.object(prepare, "RAW_FILENAME", path.name), patch.object(
+                prepare, "prepare_source"
+            ), patch("builtins.print"):
+                prepare.main()
+            self.assertEqual(marker.read_text(), "original Phase 7 manifest")
+            manifest = json.loads((experiment_dir / "manifest.json").read_text())
+            self.assertEqual(manifest["development"]["validation"]["rows"], 42)
+            self.assertFalse((experiment_dir / "holdout").exists())
 
 
 if __name__ == "__main__":

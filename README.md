@@ -37,8 +37,8 @@ python -m unittest discover -s tests -v
 python scripts/experiment_m5.py --output-dir models/m5_experiment
 ```
 
-If `data/splits/development/{train,validation}.parquet` and the split manifest
-already exist, skip preparation. The experiment reads these development files
+Preparation writes to `data/m5_experiment_splits/`. To reuse Phase 7 files, skip
+preparation and pass `--split-dir data/splits` to the experiment. The experiment reads these development files
 directly; rebuilding the original feature Parquets is unnecessary. It refuses to
 overwrite outputs. The upstream download contains complete series arrays; the
 development-only preparer slices them before expanding daily targets and does
