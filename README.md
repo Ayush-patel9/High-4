@@ -23,7 +23,29 @@ python scripts/train_m5_models.py --output-dir models/m5_phase7_reproduced
 
 The preparation script downloads a pinned [AutoGluon M5 release](https://huggingface.co/datasets/autogluon/fev_datasets/blob/c1ac4ab07c90fed2da7c54d320ee9ded72a74dfe/m5/1D/train-00000-of-00001.parquet), verifies its checksum, and creates the California `FOODS_3` subset under `data/`. The data partitions, feature Parquets, and row-level predictions are generated locally. Training reads development data and the committed [frozen feature list](reports/m5_final_feature_selection.json).
 
-## Project files
+## Development-only improvement experiment
+
+See [the teammate handoff](reports/m5_improvement_handoff.md) for the proposed
+features, selection protocol, limitations, and execution status. This experiment
+does not replace the committed Phase 7 model or claim a measured accuracy gain.
+
+On a fresh clone with the Python dependencies installed:
+
+```sh
+python scripts/prepare_m5_development.py
+python -m unittest discover -s tests -v
+python scripts/experiment_m5.py --output-dir models/m5_experiment
+```
+
+Preparation writes to `data/m5_experiment_splits/`. To reuse Phase 7 files, skip
+preparation and pass `--split-dir data/splits` to the experiment. The experiment reads these development files
+directly; rebuilding the original feature Parquets is unnecessary. It refuses to
+overwrite outputs. The upstream download contains complete series arrays; the
+development-only preparer slices them before expanding daily targets and does
+not create a holdout partition. For physical separation from all holdout bytes,
+use development partitions supplied by a data custodian.
+
+## Project references
 
 - [Problem statement](Topic3_Retail_Stock_Planning.pdf) and [project decision log](BRAIN.md)
 - [Dataset selection and data audit](reports/m5_data_audit.md)
