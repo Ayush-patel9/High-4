@@ -4,6 +4,16 @@ High-4 forecasts daily product–store sales and compares stocking policies 14 d
 
 The global LightGBM model achieved **64.64% WAPE on development validation**, compared with 74.60% for the best simple baseline. The January 9–June 19, 2016 holdout is reserved for final evaluation. Stocking-cost results use the provisional assumptions documented in the validation report.
 
+## Dashboard
+
+Open [dashboard/index.html](dashboard/index.html) in a browser. It uses the saved Phase 7 development predictions to compare sales, forecast errors, and stocking policies. Store and date filters carry across views and are restored when the page reloads. In Error analysis, sort the daily breakdown and select a date to pin its chart values. CSV exports include the active store and date filters. Exports from Stock policies also include the active cost scenario.
+
+After reproducing the Phase 7 run, refresh the dashboard data from its validation artifacts:
+
+```sh
+python scripts/export_m5_dashboard.py --model-dir models/m5_phase7_reproduced
+```
+
 ## Reproduce from a fresh clone
 
 Use Python 3.12. On macOS, LightGBM requires the OpenMP runtime `libomp`.
@@ -44,6 +54,16 @@ overwrite outputs. The upstream download contains complete series arrays; the
 development-only preparer slices them before expanding daily targets and does
 not create a holdout partition. For physical separation from all holdout bytes,
 use development partitions supplied by a data custodian.
+
+## Cross-store forecasting experiment
+
+With the existing Phase 7 development features and development splits in place:
+
+```sh
+python scripts/tune_m5_shared_history.py --report models/m5_shared_history_reproduced.json
+```
+
+The script compares the current LightGBM with candidates that add sales history from other stores and prior-year holiday sales. The three rolling folds each use a 14-day forecast cutoff. The script records the selection before loading the latest validation block. See the [cross-store validation report](reports/m5_shared_history_tuning.json) for the trial scores.
 
 ## Project references
 
