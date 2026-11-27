@@ -1,0 +1,234 @@
+{
+  "selection": [
+    "reference",
+    220
+  ],
+  "best_pooled_challenger": [
+    "shared_history",
+    140
+  ],
+  "folds": [
+    {
+      "validation_start": "2015-04-04",
+      "validation_end": "2015-05-15",
+      "fit_through": "2015-03-21",
+      "train_rows": 3052537,
+      "validation_rows": 136458
+    },
+    {
+      "validation_start": "2015-08-08",
+      "validation_end": "2015-09-18",
+      "fit_through": "2015-07-25",
+      "train_rows": 3463783,
+      "validation_rows": 137466
+    },
+    {
+      "validation_start": "2015-10-03",
+      "validation_end": "2015-11-13",
+      "fit_through": "2015-09-19",
+      "train_rows": 3647516,
+      "validation_rows": 138054
+    }
+  ],
+  "rule": "Minimum pooled WAPE with a 0.25 pp minimum gain and at most 0.25 pp regression per fold.",
+  "trials": [
+    {
+      "variant": "reference",
+      "rounds": 220,
+      "pooled_wape": 0.6223256601406879,
+      "fold_scores": [
+        {
+          "absolute_error": 188904.23473592172,
+          "actual_units": 291202,
+          "wape": 0.6487051419149653
+        },
+        {
+          "absolute_error": 199275.843242921,
+          "actual_units": 334964,
+          "wape": 0.5949171948117439
+        },
+        {
+          "absolute_error": 201450.45895503386,
+          "actual_units": 321297,
+          "wape": 0.6269914096771332
+        }
+      ]
+    },
+    {
+      "variant": "shared_history",
+      "rounds": 140,
+      "pooled_wape": 0.6198787631609227,
+      "fold_scores": [
+        {
+          "absolute_error": 188501.57755490282,
+          "actual_units": 291202,
+          "wape": 0.6473224001033744
+        },
+        {
+          "absolute_error": 198524.5639836351,
+          "actual_units": 334964,
+          "wape": 0.5926743291327877
+        },
+        {
+          "absolute_error": 200286.05104219934,
+          "actual_units": 321297,
+          "wape": 0.6233673238225048
+        }
+      ]
+    },
+    {
+      "variant": "shared_history_blend",
+      "rounds": 140,
+      "pooled_wape": 0.6205941175652092,
+      "fold_scores": [
+        {
+          "absolute_error": 188558.2038037311,
+          "actual_units": 291202,
+          "wape": 0.6475168570398936
+        },
+        {
+          "absolute_error": 198739.3659830488,
+          "actual_units": 334964,
+          "wape": 0.5933155980435175
+        },
+        {
+          "absolute_error": 200692.3946239059,
+          "actual_units": 321297,
+          "wape": 0.624632021537412
+        }
+      ]
+    },
+    {
+      "variant": "shared_history",
+      "rounds": 220,
+      "pooled_wape": 0.6198925128996349,
+      "fold_scores": [
+        {
+          "absolute_error": 188515.28596465473,
+          "actual_units": 291202,
+          "wape": 0.6473694753629945
+        },
+        {
+          "absolute_error": 198524.08258303336,
+          "actual_units": 334964,
+          "wape": 0.5926728919616239
+        },
+        {
+          "absolute_error": 200285.85140173865,
+          "actual_units": 321297,
+          "wape": 0.6233667024645069
+        }
+      ]
+    },
+    {
+      "variant": "shared_history_blend",
+      "rounds": 220,
+      "pooled_wape": 0.6206008933233977,
+      "fold_scores": [
+        {
+          "absolute_error": 188565.04503984793,
+          "actual_units": 291202,
+          "wape": 0.6475403501344357
+        },
+        {
+          "absolute_error": 198739.04414112953,
+          "actual_units": 334964,
+          "wape": 0.5933146372181176
+        },
+        {
+          "absolute_error": 200692.29500988888,
+          "actual_units": 321297,
+          "wape": 0.6246317115002284
+        }
+      ]
+    },
+    {
+      "variant": "shared_history_ids",
+      "rounds": 140,
+      "pooled_wape": 0.6215999699196796,
+      "fold_scores": [
+        {
+          "absolute_error": 188218.85798578648,
+          "actual_units": 291202,
+          "wape": 0.6463515291302481
+        },
+        {
+          "absolute_error": 199656.59800409316,
+          "actual_units": 334964,
+          "wape": 0.5960538983415924
+        },
+        {
+          "absolute_error": 201067.51631012966,
+          "actual_units": 321297,
+          "wape": 0.6257995446895852
+        }
+      ]
+    },
+    {
+      "variant": "shared_history_ids_blend",
+      "rounds": 140,
+      "pooled_wape": 0.6203850914733832,
+      "fold_scores": [
+        {
+          "absolute_error": 188098.55218797384,
+          "actual_units": 291202,
+          "wape": 0.645938393925776
+        },
+        {
+          "absolute_error": 198919.22714575965,
+          "actual_units": 334964,
+          "wape": 0.5938525547394934
+        },
+        {
+          "absolute_error": 200774.14058891256,
+          "actual_units": 321297,
+          "wape": 0.6248864464620353
+        }
+      ]
+    },
+    {
+      "variant": "shared_history_ids",
+      "rounds": 220,
+      "pooled_wape": 0.6216399426123133,
+      "fold_scores": [
+        {
+          "absolute_error": 188257.63179715804,
+          "actual_units": 291202,
+          "wape": 0.646484680040515
+        },
+        {
+          "absolute_error": 199653.00888122074,
+          "actual_units": 334964,
+          "wape": 0.5960431833905158
+        },
+        {
+          "absolute_error": 201070.20426891133,
+          "actual_units": 321297,
+          "wape": 0.6258079106524845
+        }
+      ]
+    },
+    {
+      "variant": "shared_history_ids_blend",
+      "rounds": 220,
+      "pooled_wape": 0.6204000403117815,
+      "fold_scores": [
+        {
+          "absolute_error": 188117.27998341082,
+          "actual_units": 291202,
+          "wape": 0.6460027059684027
+        },
+        {
+          "absolute_error": 198914.0386533218,
+          "actual_units": 334964,
+          "wape": 0.5938370650378004
+        },
+        {
+          "absolute_error": 200774.76475718885,
+          "actual_units": 321297,
+          "wape": 0.6248883891140872
+        }
+      ]
+    }
+  ]
+}

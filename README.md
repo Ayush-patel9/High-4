@@ -6,7 +6,7 @@ The global LightGBM model achieved **64.64% WAPE on development validation**, co
 
 ## Dashboard
 
-Open [dashboard/index.html](dashboard/index.html) in a browser. It uses the saved Phase 7 development predictions to compare sales, forecast errors, and stocking policies. Filter by store or date, overlay a forecast baseline, and use the cost simulator to compare the saved stocking policies under different shortage and excess costs. CSV exports include the active store and date filters. Exports from Stock policies also include the active cost scenario.
+Open [dashboard/index.html](dashboard/index.html) in a browser. It uses the saved Phase 7 development predictions to compare sales, forecast errors, and stocking policies. Store and date filters carry across views and are restored when the page reloads. In Error analysis, sort the daily breakdown and select a date to pin its chart values. CSV exports include the active store and date filters. Exports from Stock policies also include the active cost scenario.
 
 After reproducing the Phase 7 run, refresh the dashboard data from its validation artifacts:
 
@@ -54,6 +54,16 @@ overwrite outputs. The upstream download contains complete series arrays; the
 development-only preparer slices them before expanding daily targets and does
 not create a holdout partition. For physical separation from all holdout bytes,
 use development partitions supplied by a data custodian.
+
+## Cross-store forecasting experiment
+
+With the existing Phase 7 development features and development splits in place:
+
+```sh
+python scripts/tune_m5_shared_history.py --report models/m5_shared_history_reproduced.json
+```
+
+The script compares the current LightGBM with candidates that add sales history from other stores and prior-year holiday sales. The three rolling folds each use a 14-day forecast cutoff. The script records the selection before loading the latest validation block. See the [cross-store validation report](reports/m5_shared_history_tuning.json) for the trial scores.
 
 ## Project references
 

@@ -16,6 +16,7 @@
     <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
     <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16"/></symbol>
     <symbol id="icon-store" viewBox="0 0 24 24"><path d="M5 11v9h14v-9M3 11l2-6h14l2 6H3Zm7 9v-5h4v5"/></symbol>
+    <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></symbol>
   </svg>
   <a class="skip-link" href="#content">Skip to content</a>
   <header class="site-header">
@@ -60,6 +61,9 @@
           <option value="custom">Custom dates</option>
         </select>
       </div>
+      <button id="reset-filters" class="button button-quiet" type="button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-reset"/></svg> Reset filters
+      </button>
       <span id="date-range" class="date-range"></span>
     </div>
     <form id="custom-dates" class="date-form" hidden>

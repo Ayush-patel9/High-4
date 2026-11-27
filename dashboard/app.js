@@ -33,6 +33,8 @@
   const stores = [...new Set(data.days.map((day) => day.store))].sort();
   const dates = [...new Set(data.days.map((day) => day.date))].sort();
   const viewNames = { overview: "Stock planning", errors: "Error analysis", policies: "Stock policies" };
+  const compareKeys = Object.keys(models).filter((name) => name !== "lightgbm");
+  const periods = ["all", "14", "7", "custom"];
   const storeSelect = byId("store");
   const periodSelect = byId("period");
   const dateForm = byId("custom-dates");
@@ -44,20 +46,25 @@
   let granularity = "daily";
   let comparedModel = "";
   let view = "";
+  let dailyOrder = "error";
+  let chartMetric = "units";
   let disposeChart = () => {};
 
   for (const store of stores) storeSelect.add(new Option(store.replace("_", "-"), store));
   storeSelect.disabled = false;
   periodSelect.disabled = false;
-  storeSelect.addEventListener("change", render);
+  storeSelect.addEventListener("change", applyRoute);
   periodSelect.addEventListener("change", () => {
-    dateForm.hidden = periodSelect.value !== "custom";
-    if (!dateForm.hidden) {
-      startInput.value = customRange.start;
-      endInput.value = customRange.end;
-      startInput.setCustomValidity("");
-    }
-    render();
+    syncDateForm();
+    applyRoute();
+  });
+  byId("reset-filters").addEventListener("click", () => {
+    storeSelect.value = "all";
+    periodSelect.value = "all";
+    customRange = { start: data.validationStart, end: data.validationEnd };
+    syncDateForm();
+    applyRoute();
+    storeSelect.focus();
   });
   for (const input of [startInput, endInput]) {
     input.min = data.validationStart;
@@ -72,11 +79,62 @@
       return;
     }
     customRange = { start: startInput.value, end: endInput.value };
-    render();
+    applyRoute();
     byId("announcement").textContent = dateRange(customRange.start, customRange.end);
   });
   byId("export").disabled = false;
   byId("forecast-lead").textContent = data.forecastLead + "-day forecast horizon";
+
+  function syncDateForm() {
+    dateForm.hidden = periodSelect.value !== "custom";
+    if (dateForm.hidden) return;
+    startInput.value = customRange.start;
+    endInput.value = customRange.end;
+    startInput.setCustomValidity("");
+  }
+
+  function routeFor(page) {
+    const params = new URLSearchParams();
+    if (storeSelect.value !== "all") params.set("store", storeSelect.value);
+    if (periodSelect.value !== "all") params.set("period", periodSelect.value);
+    if (periodSelect.value === "custom") {
+      params.set("from", customRange.start);
+      params.set("to", customRange.end);
+    }
+    if (granularity !== "daily") params.set("interval", granularity);
+    if (comparedModel) params.set("compare", comparedModel);
+    const query = params.toString();
+    return "#" + page + (query ? "?" + query : "");
+  }
+
+  function readRoute() {
+    const [page, query] = window.location.hash.slice(1).split("?");
+    if (page === "content" && view) return;
+    const params = new URLSearchParams(query);
+    const store = params.get("store");
+    const period = params.get("period");
+    const from = params.get("from");
+    const to = params.get("to");
+    const compare = params.get("compare");
+    storeSelect.value = stores.includes(store) ? store : "all";
+    periodSelect.value = periods.includes(period) ? period : "all";
+    if (periodSelect.value === "custom") {
+      customRange = dates.includes(from) && dates.includes(to) && from <= to
+        ? { start: from, end: to } : { start: data.validationStart, end: data.validationEnd };
+    }
+    granularity = params.get("interval") === "weekly" ? "weekly" : "daily";
+    comparedModel = compareKeys.includes(compare) ? compare : "";
+    syncDateForm();
+    const target = Object.hasOwn(viewNames, page) ? page : "overview";
+    const changedView = view && view !== target;
+    render(target);
+    if (changedView) window.scrollTo(0, 0);
+  }
+
+  function applyRoute() {
+    window.history.replaceState(null, "", routeFor(view));
+    render(view);
+  }
 
   function selection() {
     const period = periodSelect.value;
@@ -136,22 +194,23 @@
     return points;
   }
 
-  function render() {
+  function render(nextView) {
     disposeChart();
-    const hash = window.location.hash.slice(1);
-    const nextView = Object.hasOwn(viewNames, hash) ? hash : "overview";
     const changedView = nextView !== view;
     view = nextView;
     for (const link of document.querySelectorAll("[data-view]")) {
+      link.href = routeFor(link.dataset.view);
       if (link.dataset.view === view) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
+    document.querySelector(".brand").href = routeFor("overview");
 
     const { start, end, rows } = selection();
     const total = sumRows(rows);
     byId("page-title").textContent = viewNames[view];
     document.title = viewNames[view] + " | High-4";
     byId("date-range").textContent = dateRange(start, end);
+    byId("reset-filters").hidden = storeSelect.value === "all" && periodSelect.value === "all";
     const content = byId("view");
     if (!rows.length) {
       content.innerHTML = '<p class="panel message">No observations for these filters.</p>';
@@ -205,7 +264,7 @@
     const baseline = total.forecasts.moving_average;
     const gain = point.wape == null ? null : (baseline.wape - point.wape) * 100;
     const comparison = gain == null ? "Moving average comparison" : `${Math.abs(gain).toFixed(1)} pp ${gain >= 0 ? "below" : "above"} moving average`;
-    const periods = `<div class="segmented" role="group" aria-label="Chart interval">
+    const intervals = `<div class="segmented" role="group" aria-label="Chart interval">
       <button type="button" data-interval="daily" aria-pressed="${granularity === "daily"}">Daily</button>
       <button type="button" data-interval="weekly" aria-pressed="${granularity === "weekly"}">Weekly</button></div>`;
     const series = [
@@ -216,8 +275,8 @@
       value: (day) => day.forecasts[comparedModel].units });
     const comparisonPicker = `<div class="compare-control"><label for="chart-compare">Compare</label>
       <select id="chart-compare"><option value="">None</option>
-      ${Object.entries(models).filter(([key]) => key !== "lightgbm").map(([key, label]) =>
-        `<option value="${key}" ${key === comparedModel ? "selected" : ""}>${label}</option>`).join("")}
+      ${compareKeys.map((key) =>
+        `<option value="${key}" ${key === comparedModel ? "selected" : ""}>${models[key]}</option>`).join("")}
       </select></div>`;
 
     content.innerHTML = `
@@ -232,24 +291,24 @@
       </dl>
       <div class="grid">
         ${panel("Sales vs. forecast", `<div class="chart-tools">${legend(series)}${comparisonPicker}</div>` +
-          chartContainer("Sales and forecast units by date"), granularity === "daily" ? "Units per day" : "Units per 7-day block", periods)}
+          chartContainer("Sales and forecast units by date"), granularity === "daily" ? "Units per day" : "Units per 7-day block", intervals)}
         ${panel("Forecast accuracy", forecastBars(total), "WAPE · lower is better")}
       </div>
-      ${panel("Stocking policy comparison", policyTable(total))}`;
+      ${panel("Stocking policy comparison", policyTable(total), "", `<a class="button button-quiet" href="${routeFor("policies")}">Simulate costs</a>`)}`;
 
     for (const button of content.querySelectorAll("[data-interval]")) {
       button.addEventListener("click", () => {
         granularity = button.dataset.interval;
-        render();
+        applyRoute();
         content.querySelector(`[data-interval="${granularity}"]`).focus();
       });
     }
     byId("chart-compare").addEventListener("change", (event) => {
       comparedModel = event.target.value;
-      render();
+      applyRoute();
       byId("chart-compare").focus();
     });
-    disposeChart = mountChart(granularity === "daily" ? daily : timeline(rows, 7), series, quantity);
+    disposeChart = mountChart(granularity === "daily" ? daily : timeline(rows, 7), series, quantity).dispose;
   }
 
   function forecastBars(total) {
@@ -263,10 +322,17 @@
   }
 
   function renderErrors(content, rows, total) {
+    const daily = timeline(rows);
+    const showWape = chartMetric === "wape";
+    const field = showWape ? "wape" : "error";
     const series = [
-      { name: "LightGBM", color: "#234e39", value: (day) => day.forecasts.lightgbm.wape },
-      { name: "Moving average", color: "#a65035", value: (day) => day.forecasts.moving_average.wape, dashed: true },
+      { name: "LightGBM", color: "#234e39", value: (day) => day.forecasts.lightgbm[field] },
+      { name: "Moving average", color: "#a65035", value: (day) => day.forecasts.moving_average[field], dashed: true },
     ];
+    const useLogScale = showWape && daily.some((day) => series.some((line) => line.value(day) > 4));
+    const metricButtons = `<div class="segmented" role="group" aria-label="Error chart metric">
+      <button type="button" data-error-metric="units" aria-pressed="${!showWape}">Units</button>
+      <button type="button" data-error-metric="wape" aria-pressed="${showWape}">WAPE</button></div>`;
     const storeRows = stores.filter((store) => rows.some((row) => row.store === store)).map((store) => {
       const summary = sumRows(rows.filter((row) => row.store === store));
       const point = summary.forecasts.lightgbm;
@@ -275,12 +341,57 @@
         <td class="${point.bias < 0 ? "negative" : ""}">${signedPercent(point.bias)}</td></tr>`;
     });
     content.innerHTML = `<div class="grid">
-      ${panel("Daily forecast error", legend(series) + chartContainer("Daily WAPE for LightGBM and moving average"), "WAPE by date")}
+      ${panel("Daily forecast error", legend(series) + chartContainer(showWape ? "Daily WAPE" : "Daily absolute forecast error"),
+        showWape ? (useLogScale ? "WAPE · log scale" : "WAPE by date") : "Absolute error in units", metricButtons)}
       ${panel("Forecast accuracy", forecastBars(total), "WAPE · lower is better")}
       </div>
+      ${panel("Daily breakdown", '<div id="daily-results"></div>', "", `<div class="compare-control">
+        <label for="daily-sort">Sort by</label><select id="daily-sort">
+        <option value="error">Absolute error</option><option value="wape">WAPE</option>
+        <option value="date">Date</option></select></div>`)}
       ${panel("Error by store", table("Forecast error by store", ["Store", "Units sold", "LightGBM WAPE", "Moving avg. WAPE", "Absolute error (units)", "LightGBM bias"], storeRows.join(""))
         + '<p class="panel-note">WAPE is total absolute error divided by units sold. Bias is net forecast minus sales, as a share of units sold.</p>')}`;
-    disposeChart = mountChart(timeline(rows), series, percent, true);
+    for (const button of content.querySelectorAll("[data-error-metric]")) {
+      button.addEventListener("click", () => {
+        chartMetric = button.dataset.errorMetric;
+        render(view);
+        content.querySelector(`[data-error-metric="${chartMetric}"]`).focus();
+      });
+    }
+    const chart = mountChart(daily, series, showWape ? percent : quantity,
+      { isPercentage: showWape, useLogScale });
+    disposeChart = chart.dispose;
+    const sort = byId("daily-sort");
+    sort.value = dailyOrder;
+    sort.addEventListener("change", () => {
+      dailyOrder = sort.value;
+      renderDailyRows(daily);
+    });
+    byId("daily-results").addEventListener("click", (event) => {
+      const dateButton = event.target.closest("[data-chart-index]");
+      if (dateButton) chart.focusPoint(Number(dateButton.dataset.chartIndex));
+    });
+    renderDailyRows(daily);
+  }
+
+  function renderDailyRows(daily) {
+    const ranked = daily.map((day, index) => ({ day, index }));
+    const compare = {
+      error: (a, b) => b.forecasts.lightgbm.error - a.forecasts.lightgbm.error,
+      wape: (a, b) => (b.forecasts.lightgbm.wape ?? -1) - (a.forecasts.lightgbm.wape ?? -1),
+      date: (a, b) => a.first.localeCompare(b.first),
+    };
+    ranked.sort((a, b) => compare[dailyOrder](a.day, b.day) || a.index - b.index);
+    const rows = ranked.map(({ day, index }) => {
+      const point = day.forecasts.lightgbm;
+      const label = monthDay.format(parseDate(day.first));
+      return `<tr><th scope="row"><button class="date-button" type="button" data-chart-index="${index}"
+        aria-label="Show ${label} on chart">${label}</button></th><td>${quantity(day.sales)}</td>
+        <td>${quantity(point.units)}</td><td>${quantity(point.error)}</td><td>${percent(point.wape)}</td>
+        <td class="${point.bias < 0 ? "negative" : ""}">${signedPercent(point.bias)}</td></tr>`;
+    }).join("");
+    byId("daily-results").innerHTML = table("Daily forecast breakdown",
+      ["Date", "Units sold", "Forecast units", "Absolute error (units)", "WAPE", "Bias"], rows);
   }
 
   function table(label, headings, rows) {
@@ -343,11 +454,12 @@
   }
 
   function chartContainer(label) {
-    return `<div id="chart" class="chart" tabindex="0" role="group" aria-label="${label}. Use arrow keys for exact values.">
+    return `<div id="chart" class="chart" tabindex="0" role="group"
+      aria-label="${label}. Use arrow keys to inspect dates, Enter to pin, or Escape to dismiss.">
       <svg aria-hidden="true"></svg><div class="chart-tooltip" hidden aria-hidden="true"></div></div>`;
   }
 
-  function mountChart(points, series, formatter, isPercentage = false) {
+  function mountChart(points, series, formatter, { isPercentage = false, useLogScale = false } = {}) {
     const chart = byId("chart");
     const svg = chart.querySelector("svg");
     const tip = chart.querySelector(".chart-tooltip");
@@ -355,29 +467,34 @@
     const magnitude = 10 ** Math.floor(Math.log10(maximum / 4));
     const step = ([1, 2, 2.5, 5, 10].find((multiple) => multiple * magnitude >= maximum / 4) ?? 10) * magnitude;
     const tickCount = Math.ceil(maximum / step);
-    const ceiling = tickCount * step;
+    const ceiling = useLogScale ? maximum * 1.08 : tickCount * step;
+    const ticks = useLogScale
+      ? [0, .5, 2, 10, ...Array.from({ length: Math.floor(Math.log10(ceiling)) + 1 }, (_, i) => 10 ** (i + 2))]
+          .filter((value) => value <= ceiling)
+      : Array.from({ length: tickCount + 1 }, (_, i) => i * step);
+    const scale = useLogScale ? (value) => Math.log1p(value / .1) : (value) => value;
     let width, top, left, bottom, plotWidth, positionX, positionY, marker, activeIndex = -1;
+    let pinned = false;
 
     function draw() {
       width = chart.clientWidth;
       const height = chart.clientHeight;
-      left = isPercentage ? 45 : 47;
+      left = useLogScale ? 67 : isPercentage ? 45 : 47;
       top = 10;
       bottom = height - 28;
       plotWidth = Math.max(width - left - 11, 1);
       positionX = (i) => left + (points.length === 1 ? .5 : i / (points.length - 1)) * plotWidth;
-      positionY = (value) => bottom - value / ceiling * (bottom - top);
+      positionY = (value) => bottom - scale(value) / scale(ceiling) * (bottom - top);
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 
-      const grids = Array.from({ length: tickCount + 1 }, (_, i) => {
-        const value = i * step;
+      const grids = ticks.map((value) => {
         const y = positionY(value);
-        const label = isPercentage ? `${Math.round(value * 100)}%` : quantity(value);
+        const label = isPercentage ? `${quantity(value * 100)}%` : quantity(value);
         return `<line class="gridline" x1="${left}" y1="${y}" x2="${left + plotWidth}" y2="${y}"/>
           <text x="${left - 7}" y="${y + 4}" text-anchor="end">${label}</text>`;
       });
       const count = Math.min(points.length, width < 390 ? 4 : 7);
-      const ticks = Array.from({ length: count }, (_, i) => {
+      const dateTicks = Array.from({ length: count }, (_, i) => {
         const index = count === 1 ? 0 : Math.round(i * (points.length - 1) / (count - 1));
         const anchor = count === 1 ? "middle" : i === 0 ? "start" : i === count - 1 ? "end" : "middle";
         return `<text x="${positionX(index)}" y="${height - 7}" text-anchor="${anchor}">${monthDay.format(parseDate(points[index].first))}</text>`;
@@ -396,7 +513,7 @@
         return fill + `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"
           stroke-linecap="round" ${dashed ? `stroke-dasharray="${dashPattern}"` : ""}/>${dots}`;
       });
-      svg.innerHTML = grids.join("") + ticks.join("") + lines.join("") + '<g class="marker"></g>';
+      svg.innerHTML = grids.join("") + dateTicks.join("") + lines.join("") + '<g class="marker"></g>';
       marker = svg.querySelector(".marker");
       if (activeIndex >= 0) show(activeIndex);
     }
@@ -426,13 +543,34 @@
       tip.hidden = true;
     }
 
-    chart.addEventListener("pointermove", (event) => {
+    function indexAt(event) {
       const offset = event.clientX - chart.getBoundingClientRect().left;
-      show(Math.round(Math.max(0, Math.min(1, (offset - left) / plotWidth)) * (points.length - 1)));
+      return Math.round(Math.max(0, Math.min(1, (offset - left) / plotWidth)) * (points.length - 1));
+    }
+
+    function togglePin(index) {
+      pinned = !(pinned && activeIndex === index);
+      if (pinned) show(index, true);
+      else hide();
+    }
+
+    chart.addEventListener("pointermove", (event) => {
+      if (!pinned) show(indexAt(event));
     });
-    chart.addEventListener("pointerleave", hide);
-    chart.addEventListener("blur", hide);
+    chart.addEventListener("click", (event) => togglePin(indexAt(event)));
+    chart.addEventListener("pointerleave", () => { if (!pinned) hide(); });
+    chart.addEventListener("blur", () => { if (!pinned) hide(); });
     chart.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        pinned = false;
+        hide();
+        return;
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        togglePin(Math.max(0, activeIndex));
+        return;
+      }
       const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
       if (!delta) return;
       event.preventDefault();
@@ -442,7 +580,15 @@
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(chart);
-    return () => observer.disconnect();
+    return {
+      dispose: () => observer.disconnect(),
+      focusPoint(index) {
+        chart.focus({ preventScroll: true });
+        chart.scrollIntoView({ block: "nearest" });
+        pinned = true;
+        show(index, true);
+      },
+    };
   }
 
   byId("export").addEventListener("click", () => {
@@ -468,6 +614,6 @@
     byId("announcement").textContent = "CSV prepared for download.";
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  window.addEventListener("hashchange", render);
-  render();
+  window.addEventListener("hashchange", readRoute);
+  readRoute();
 })();
