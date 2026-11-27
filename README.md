@@ -1,27 +1,169 @@
-# High-4
+# High-4: Retail Stock Planning
 
-High-4 forecasts daily product–store sales and compares stocking policies 14 days ahead. It uses 4,548,856 Walmart M5 daily observations for 823 products at four California stores. The forecast target is observed units sold.
+High-4 is a forecasting and stock-planning project built on Walmart's M5 daily sales data. It predicts **observed unit sales for each product–store series 14 days ahead** and compares forecast-based stocking policies. The project focuses on leakage-safe validation, transparent cost assumptions, and reproducible comparisons with simple baselines.
 
-The global LightGBM model achieved **64.64% WAPE on development validation**, compared with 74.60% for the best simple baseline. The January 9–June 19, 2016 holdout is reserved for final evaluation. Stocking-cost results use the provisional assumptions documented in the validation report.
+> **Current status:** the Phase 7 global LightGBM model is the reference model. It reached **64.64% WAPE** on the latest development validation block, compared with **74.60%** for the 28-day moving-average baseline. That block was also used during feature work, so this is not an independent test result. The final holdout has not been evaluated.
+
+## Contents
+
+- [Problem and scope](#problem-and-scope)
+- [Data and evaluation design](#data-and-evaluation-design)
+- [Forecasting approach](#forecasting-approach)
+- [Current results](#current-results)
+- [Dashboard](#dashboard)
+- [Setup and baseline reproduction](#setup-and-baseline-reproduction)
+- [Development experiments](#development-experiments)
+- [Repository map](#repository-map)
+- [Limitations](#limitations)
+- [Project references](#project-references)
+
+## Problem and scope
+
+The project asks how well daily sales can be forecast for individual product–store pairs and how those forecasts affect stocking decisions. The selected scope is the `FOODS_3` department at Walmart's four California stores. It contains **823 items**, **4 stores**, and **4,548,856 daily rows** from **January 1, 2012 through June 19, 2016**. The target, `units_sold`, is the recorded number of units sold on a product–store–date.
+
+The target is observed sales, not uncensored customer demand. The source does not include inventory levels or stockout labels, so zero sales can mean no demand or unavailable stock. This limits what either forecast accuracy or simulated shortage can establish.
+
+## Data and evaluation design
+
+The data was selected from daily retail forecasting datasets because M5 provides SKU–store unit counts and several years of history. The project retains the California `FOODS_3` subset and preserves valid zeros, large observations, and each series' observed start date. It does not fill dates before a product–store series begins.
+
+| Partition | Dates | Rows | Use |
+| --- | --- | ---: | --- |
+| Development | Jan 1, 2012–Jan 8, 2016 | 4,012,373 | Feature work, tuning, and development comparisons |
+| Latest development validation | Nov 28, 2015–Jan 8, 2016 | 138,054 | Final development comparison; previously used during feature selection |
+| Final holdout | Jan 9–Jun 19, 2016 | 536,483 total; 535,781 eligible | Reserved for one final evaluation after model and policy decisions are fixed |
+
+The holdout contains five series that first appear during the holdout. Their **702 rows** have no valid development history and are excluded from eligible scoring. The split manifest records the eligibility decision.
+
+### Forecast timing
+
+For a prediction for date `t`, the model may use sales observations only through **`t − 14`**. Lags and rolling statistics are calculated by calendar date and end at that cutoff. Missing historical observations remain missing rather than being shifted by row position or replaced with a recorded zero.
+
+Validation is a sequence of daily rolling 14-day decisions. It is not one forecast issued at the start of the entire 42-day validation block. Each fit uses labels available by the first forecast cutoff in its window; later validation feature rows can use newly observed sales once those dates fall before their own `t − 14` cutoff.
+
+The main comparison windows are April 4–May 15, August 8–September 18, and October 3–November 13, 2015 for tuning experiments. The latest development comparison is November 28, 2015–January 8, 2016. All windows precede the final holdout.
+
+## Forecasting approach
+
+### Baselines
+
+The project compares the global model with simple forecasts that are easy to interpret:
+
+- **Seasonal naive:** sales on the same weekday two weeks earlier (`t − 14`).
+- **Moving average:** mean observed sales over the 28 days ending at `t − 14`.
+- **Series average:** mean sales for that product–store series over labels available at the fit cutoff.
+
+### Reference model
+
+The reference is one global **LightGBM regression model with L1 loss**, trained across eligible product–store observations. The frozen Phase 7 model uses 63 leaves, 220 boosting rounds, and a minimum of 200 training rows per leaf. Its 21 predictors cover:
+
+- Recent demand lags at 14, 21, 28, 42, and 56 days.
+- Rolling means at 7, 28, and 56 days, plus 28-day variability, nonzero-sales rate, and observed-day count.
+- Calendar position: weekday, month, day of month, day of year, and ISO week.
+- Annual history: sales 364 days earlier and a 15-day mean from the prior-year window.
+- Date-derived New Year's Day, Thanksgiving, and Christmas indicators.
+
+The feature list is frozen in [`reports/m5_final_feature_selection.json`](reports/m5_final_feature_selection.json). Identifiers remain available for grouping but are not model inputs in the frozen reference. Recorded prices, promotion schedules, and raw event flags are omitted because their availability 14 days before the forecast date is not established. California SNAP was tested but did not add value to the frozen model.
+
+### Metrics and stocking policies
+
+Forecast accuracy is reported as **WAPE**:
+
+```text
+WAPE = sum(abs(predicted units - observed units)) / sum(observed units)
+```
+
+This pools absolute error and sales across rows; it is not the mean of per-series percentage errors.
+
+The project brief does not specify the stocking-cost weights or NSC normalization. Reported policy results therefore use a **provisional** assumption: each short unit costs 2, each excess unit costs 1, and total cost is normalized by observed units sold.
+
+```text
+provisional NSC = (2 × short units + excess units) / observed units sold
+```
+
+The Phase 7 comparison includes stocking the point forecast, adding a tuned safety margin and rounding up, and rounding up a separate two-thirds quantile forecast. The cost weights should be confirmed before treating any policy as a final recommendation.
+
+## Current results
+
+### Phase 7 reference on latest development validation
+
+The latest block has 138,054 product–store–date rows and 267,839 observed units. The model fit used labels through November 14, 2015. The same block contributed to prior feature selection, so these values are for development comparison only.
+
+| Forecast | WAPE | Provisional NSC using forecast as quantity |
+| --- | ---: | ---: |
+| Seasonal naive | 86.75% | 1.2943 |
+| 28-day moving average | 74.60% | 1.0880 |
+| Series average | 101.97% | 1.3667 |
+| **Global LightGBM reference** | **64.64%** | **1.0724** |
+
+On this block the reference forecast totals 55,061 units below observed sales. Its lower WAPE improves on the baselines, but that does not remove the sales-censoring limitation or establish the best stock policy.
+
+| LightGBM stocking policy | Short units | Excess units | Provisional NSC |
+| --- | ---: | ---: | ---: |
+| Stock the forecast | 114,101 | 59,040 | **1.0724** |
+| Add 0.25 units and round up | 76,649 | 145,403 | 1.1152 |
+| Round up the two-thirds quantile | 57,797 | 187,953 | 1.1333 |
+
+The safety and quantile policies reduce short units on this validation block but increase excess enough to raise cost under the provisional weights. Policy calibration used the two older tuning windows.
+
+### Model-improvement experiments
+
+Experiments are bounded to development data and leave the Phase 7 reference unchanged unless their selection rule is satisfied. None of the committed challenger results below replaces the reference.
+
+| Experiment | Development finding | Decision |
+| --- | --- | --- |
+| Cross-store and holiday-aligned features | Best challenger pooled WAPE was 61.99% versus 62.23% for the reference across three earlier folds. Its 0.245 percentage-point gain fell just short of the required 0.25-point minimum. On the latest block it scored 64.73% WAPE and 1.0741 NSC, both slightly worse than the reference. | Keep the reference. See [`reports/m5_shared_history_tuning.json`](reports/m5_shared_history_tuning.json). |
+| Forest and seasonal-feature candidates | The reference was selected at 62.23% pooled WAPE. The best pooled challenger scored 62.32%; on the latest block the seasonal L1 candidate scored 65.01% versus 64.64% for the reference. | Keep the reference. See [`reports/m5_forest_tuning.json`](reports/m5_forest_tuning.json). |
+| Expanded seasonal-history experiment | Adds same-weekday summaries, robust/longer rolling summaries, product/store categories, recency weighting, and a Poisson challenger. It has a fixed earlier-fold selection protocol and a separate development-only comparison. | Experimental code only; see the [handoff](reports/m5_improvement_handoff.md). It does not automatically promote a model. |
+
+The latest development block has already informed earlier work. Repeated selection on development windows can overfit; final model decisions should be made before evaluating the reserved holdout.
 
 ## Dashboard
 
-Open [dashboard/index.html](dashboard/index.html) in a browser. It uses the saved Phase 7 development predictions to compare sales, forecast errors, and stocking policies. Store and date filters carry across views and are restored when the page reloads. In Error analysis, sort the daily breakdown and select a date to pin its chart values. CSV exports include the active store and date filters. Exports from Stock policies also include the active cost scenario.
+The static dashboard displays the committed Phase 7 **development-validation** predictions. It includes:
 
-After reproducing the Phase 7 run, refresh the dashboard data from its validation artifacts:
+- An overview of sales, forecasts, and error trends.
+- Store and date filters, with filters carried across views and preserved in the page URL.
+- Daily error analysis with sorting and chart inspection.
+- A stock-policy view with a cost simulator for changing shortage and excess weights.
+- CSV exports that reflect the active filters and, for stock policies, the active cost scenario.
+
+Run a local static server from the repository root:
+
+```sh
+python -m http.server 8000
+```
+
+Then open <http://localhost:8000/dashboard/>. The dashboard does not use the final holdout.
+
+After reproducing Phase 7 predictions, refresh the bundled dashboard data with:
 
 ```sh
 python scripts/export_m5_dashboard.py --model-dir models/m5_phase7_reproduced
 ```
 
-## Reproduce from a fresh clone
+## Setup and baseline reproduction
 
-Use Python 3.12. On macOS, LightGBM requires the OpenMP runtime `libomp`.
+### Requirements
+
+- Python 3.12
+- Packages pinned in [`requirements.txt`](requirements.txt)
+- Network access for the first data preparation, which downloads a pinned AutoGluon M5 release
+- On macOS, LightGBM may require the OpenMP runtime `libomp`
+
+Create and activate a virtual environment, then install dependencies:
 
 ```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
+python3.12 -m venv .venv                 # macOS/Linux
+# Windows PowerShell: py -3.12 -m venv .venv
+source .venv/bin/activate                 # macOS/Linux
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+```
+
+From the repository root, reproduce the cleaned data, chronological splits, audited features, and Phase 7 reference model:
+
+```sh
 python scripts/prepare_m5_subset.py
 python scripts/clean_m5.py
 python scripts/split_m5_data.py
@@ -31,15 +173,25 @@ python -m unittest discover -s tests -v
 python scripts/train_m5_models.py --output-dir models/m5_phase7_reproduced
 ```
 
-The preparation script downloads a pinned [AutoGluon M5 release](https://huggingface.co/datasets/autogluon/fev_datasets/blob/c1ac4ab07c90fed2da7c54d320ee9ded72a74dfe/m5/1D/train-00000-of-00001.parquet), verifies its checksum, and creates the California `FOODS_3` subset under `data/`. The data partitions, feature Parquets, and row-level predictions are generated locally. Training reads development data and the committed [frozen feature list](reports/m5_final_feature_selection.json).
+The preparation script verifies the source checksum and creates the California `FOODS_3` subset under `data/`. Data partitions, engineered Parquet features, and row-level predictions are generated locally and are not committed. The training script reads the development partitions and the frozen feature list; the command above writes a new model directory so it does not overwrite the checked-in Phase 7 artifacts.
 
-## Development-only improvement experiment
+The pipeline stages are:
 
-See [the teammate handoff](reports/m5_improvement_handoff.md) for the proposed
-features, selection protocol, limitations, and execution status. This experiment
-does not replace the committed Phase 7 model or claim a measured accuracy gain.
+1. `prepare_m5_subset.py` downloads and validates the pinned source, then extracts the project subset.
+2. `clean_m5.py` applies the documented key, target, date, and scope checks.
+3. `split_m5_data.py` creates development and final-holdout partitions plus an eligibility manifest.
+4. `audit_m5_data.py` checks the development data; `build_m5_features.py` creates cutoff-safe features.
+5. `train_m5_models.py` tunes on earlier development windows and reports the latest development comparison.
 
-On a fresh clone with the Python dependencies installed:
+The downloaded upstream file contains the complete source arrays. The separate development-only preparer described below slices development dates before expanding daily target arrays, but downloading and decoding the source still transports holdout bytes. For physical separation from holdout data, use development partitions supplied by a data custodian.
+
+## Development experiments
+
+Experiment outputs are written to local report/model paths. Use new output paths for reruns; scripts refuse to overwrite existing reports or output directories.
+
+### Expanded seasonal-history experiment
+
+On a fresh clone, prepare development-only partitions, run the protocol tests, then run the experiment:
 
 ```sh
 python scripts/prepare_m5_development.py
@@ -47,28 +199,59 @@ python -m unittest discover -s tests -v
 python scripts/experiment_m5.py --output-dir models/m5_experiment
 ```
 
-Preparation writes to `data/m5_experiment_splits/`. To reuse Phase 7 files, skip
-preparation and pass `--split-dir data/splits` to the experiment. The experiment reads these development files
-directly; rebuilding the original feature Parquets is unnecessary. It refuses to
-overwrite outputs. The upstream download contains complete series arrays; the
-development-only preparer slices them before expanding daily targets and does
-not create a holdout partition. For physical separation from all holdout bytes,
-use development partitions supplied by a data custodian.
+The preparer writes to `data/m5_experiment_splits/` and does not create a holdout partition. If the Phase 7 splits already exist, skip preparation and pass `--split-dir data/splits` to `experiment_m5.py`. The experiment rejects holdout dates in its inputs, saves its model selection before scoring the latest development block, and records input hashes, versions, cutoffs, predictions, and policy metrics. See the [experiment handoff](reports/m5_improvement_handoff.md) for its protocol and limitations.
 
-## Cross-store forecasting experiment
+### Cross-store and holiday-aligned features
 
-With the existing Phase 7 development features and development splits in place:
+This experiment requires the Phase 7 development splits, engineered features, and validation report. It evaluates peer-store history and annual/holiday-aligned signals on three earlier folds, freezes the selection, and then scores the latest development block.
 
 ```sh
 python scripts/tune_m5_shared_history.py --report models/m5_shared_history_reproduced.json
 ```
 
-The script compares the current LightGBM with candidates that add sales history from other stores and prior-year holiday sales. The three rolling folds each use a 14-day forecast cutoff. The script records the selection before loading the latest validation block. See the [cross-store validation report](reports/m5_shared_history_tuning.json) for the trial scores.
+The command writes the report and a sibling `models/m5_shared_history_reproduced_selection.json`. The checked-in reference report and fold-level selection are [`reports/m5_shared_history_tuning.json`](reports/m5_shared_history_tuning.json) and [`reports/m5_shared_history_tuning_selection.json`](reports/m5_shared_history_tuning_selection.json).
+
+### Forest and seasonal-feature comparison
+
+This experiment uses the same Phase 7 features and validation protocol. Forest fits are capped at a deterministic 250,000-row training sample; validation scores use every eligible row. Install the additional scikit-learn version used by the committed report, then run:
+
+```sh
+python -m pip install scikit-learn==1.8.0
+python scripts/tune_m5_forests.py --report models/m5_forest_reproduced.json
+```
+
+The script writes the report and its sibling selection file. Checked-in results are in [`reports/m5_forest_tuning.json`](reports/m5_forest_tuning.json) and [`reports/m5_forest_tuning_selection.json`](reports/m5_forest_tuning_selection.json).
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `dashboard/` | Static development-validation dashboard and bundled aggregate data |
+| `scripts/prepare_m5_subset.py`, `clean_m5.py`, `split_m5_data.py` | Source preparation, cleaning, and chronological partitioning |
+| `scripts/audit_m5_data.py`, `build_m5_features.py` | Development data checks and leakage-safe feature construction |
+| `scripts/select_m5_features.py`, `freeze_m5_features.py` | Feature comparison and frozen Phase 7 predictor selection |
+| `scripts/train_m5_models.py` | Reference LightGBM training, baseline comparison, and stocking-policy calibration |
+| `scripts/experiment_m5.py`, `tune_m5_shared_history.py`, `tune_m5_forests.py` | Development-only model experiments |
+| `tests/` | Synthetic tests for feature timing, data handling, and selection rules |
+| `reports/` | Data audits, frozen selections, validation reports, experiment results, and handoff notes |
+| `BRAIN.md` | Detailed chronological project decision log |
+
+## Limitations
+
+- **Observed sales are censored demand.** Inventory and stockout indicators are absent, so lost sales cannot be identified or corrected.
+- **Cost assumptions are provisional.** The project brief does not specify the shortage/overage weights or normalization used for NSC.
+- **The latest validation is not an untouched test.** It was used during feature selection and should be interpreted as a development comparison.
+- **The final holdout is reserved.** Do not use it to choose features, tune hyperparameters, or select a stock policy. Evaluate it once after development decisions are frozen.
+- **Scope is limited.** Results describe California `FOODS_3` products in this M5 subset; they do not establish performance for all Walmart products or other regions.
+- **Feature availability matters.** Recorded prices and some event/promotion schedules lack verified 14-day advance availability and are therefore excluded from the reference model.
 
 ## Project references
 
-- [Problem statement](Topic3_Retail_Stock_Planning.pdf) and [project decision log](BRAIN.md)
+- [Project brief](Topic3_Retail_Stock_Planning.pdf)
 - [Dataset selection and data audit](reports/m5_data_audit.md)
-- [Validation report](models/m5_phase7/validation_report.json)
-- [Development error analysis and stocking trade-offs](reports/m5_validation_diagnostics.md), including the command for reproducing store, volume, and zero-sales comparisons from Phase 7 predictions
-- [Point forecast model](models/m5_phase7/point_model.txt) and [stocking quantile model](models/m5_phase7/quantile_model.txt)
+- [Cleaning and project decisions](BRAIN.md)
+- [Frozen Phase 7 features](reports/m5_final_feature_selection.json)
+- [Phase 7 validation report](models/m5_phase7/validation_report.json)
+- [Validation errors and stocking trade-offs](reports/m5_validation_diagnostics.md)
+- [Cross-store experiment results](reports/m5_shared_history_tuning.json)
+- [Forest experiment results](reports/m5_forest_tuning.json)
