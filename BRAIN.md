@@ -189,3 +189,9 @@ The safety margin was selected by the earlier-window calibration and is recorded
 Reloading both saved LightGBM models reproduced the forecast values and quantile quantities. Recomputing metrics from the prediction Parquet reproduced the reported WAPE, provisional NSC, and 14-day cutoffs.
 
 Run `python3 scripts/train_m5_models.py --output-dir models/m5_phase7_reproduced` with DuckDB, LightGBM, NumPy, and pandas installed. The stock cost weights can be supplied with `--underage-cost` and `--overage-cost`. [Modeling script](scripts/train_m5_models.py) · [Validation report](models/m5_phase7/validation_report.json) · Validation predictions (`models/m5_phase7/validation_predictions.parquet`) · [Point model](models/m5_phase7/point_model.txt) · [Quantile model](models/m5_phase7/quantile_model.txt)
+
+## Ensemble and dashboard follow-up
+
+The forest and shared-history challengers did not replace the Phase 7 reference. Round 3 of the ensemble experiments improved six-fold pooled WAPE from 64.00% to 62.93%, and latest-block WAPE from 64.64% to 63.41%. Round 1 achieved lower provisional NSC than Round 3 on the latest block. The team still needs to freeze the forecast and stock-policy choices before opening the reserved holdout. [Ensemble report](reports/m5_ensemble_results.md)
+
+The dashboard keeps the store/date views on Phase 7 aggregates. The Models view reads a bundle generated from the committed aggregate development reports, preserving the distinction between filterable reference predictions and all-store ensemble scores. The [project handoff](reports/project-handoff.md) links each completed stage and records the decisions still open.

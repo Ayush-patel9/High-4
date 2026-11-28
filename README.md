@@ -18,6 +18,7 @@ High-4 is a forecasting and stock-planning project built on Walmart's M5 daily s
 - [Repository map](#repository-map)
 - [Limitations](#limitations)
 - [Project references](#project-references)
+- [Project handoff and remaining work](reports/project-handoff.md)
 
 ## Problem and scope
 
@@ -123,13 +124,14 @@ The latest development block has already informed earlier work. Repeated selecti
 
 ## Dashboard
 
-The static dashboard displays the committed Phase 7 **development-validation** predictions. It includes:
+The static dashboard displays committed **development validation** results. It includes:
 
 - An overview of sales, forecasts, and error trends.
 - Store and date filters, with filters carried across views and preserved in the page URL.
 - Daily error analysis with sorting and chart inspection.
 - A stock-policy view with a cost simulator for changing shortage and excess weights.
-- CSV exports that reflect the active filters and, for stock policies, the active cost scenario.
+- A Models view with WAPE, bias, and provisional NSC on the latest block, plus WAPE across six earlier folds. These aggregate ensemble results cover all four stores.
+- CSV exports for the selected view. The reference views use the active filters and the stock-policy export includes the active cost scenario.
 
 Run a local static server from the repository root:
 
@@ -144,6 +146,14 @@ After reproducing Phase 7 predictions, refresh the bundled dashboard data with:
 ```sh
 python scripts/export_m5_dashboard.py --model-dir models/m5_phase7_reproduced
 ```
+
+Refresh the aggregate Models view from the committed reports with:
+
+```sh
+python3.12 scripts/export_m5_model_comparison.py
+```
+
+See the [project handoff](reports/project-handoff.md) for completed work, source reports, and open team decisions.
 
 ## Setup and baseline reproduction
 

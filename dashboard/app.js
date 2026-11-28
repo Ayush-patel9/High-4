@@ -2,6 +2,7 @@
   "use strict";
 
   const data = window.HIGH4_VALIDATION;
+  const modelComparison = window.HIGH4_MODEL_COMPARISON;
   const byId = (id) => document.getElementById(id);
   if (!data?.days?.length) {
     byId("load-error").hidden = false;
@@ -32,9 +33,24 @@
   const dateRange = (first, last) => first === last ? fullDate.format(parseDate(first)) : fullDate.formatRange(parseDate(first), parseDate(last));
   const stores = [...new Set(data.days.map((day) => day.store))].sort();
   const dates = [...new Set(data.days.map((day) => day.date))].sort();
-  const viewNames = { overview: "Stock planning", errors: "Error analysis", policies: "Stock policies" };
+  const viewNames = {
+    overview: "Stock planning", errors: "Error analysis", policies: "Stock policies", models: "Model comparison",
+  };
+  const pageContext = {
+    overview: "Observed sales and Phase 7 reference forecasts.",
+    errors: "Inspect when and where the reference forecast misses.",
+    policies: "Compare Phase 7 quantities under different stocking costs.",
+    models: "Compare the reference and ensemble experiments across all four stores.",
+  };
   const compareKeys = Object.keys(models).filter((name) => name !== "lightgbm");
   const periods = ["all", "14", "7", "custom"];
+  const modelWindows = ["latest", "folds"];
+  const scorePercent = new Intl.NumberFormat("en-US", {
+    style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+  const scorePoints = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
+  });
   const storeSelect = byId("store");
   const periodSelect = byId("period");
   const dateForm = byId("custom-dates");
@@ -48,6 +64,7 @@
   let view = "";
   let dailyOrder = "error";
   let chartMetric = "units";
+  let modelWindow = "latest";
   let disposeChart = () => {};
 
   for (const store of stores) storeSelect.add(new Option(store.replace("_", "-"), store));
@@ -86,7 +103,7 @@
   byId("forecast-lead").textContent = data.forecastLead + "-day forecast horizon";
 
   function syncDateForm() {
-    dateForm.hidden = periodSelect.value !== "custom";
+    dateForm.hidden = view === "models" || periodSelect.value !== "custom";
     if (dateForm.hidden) return;
     startInput.value = customRange.start;
     endInput.value = customRange.end;
@@ -103,6 +120,7 @@
     }
     if (granularity !== "daily") params.set("interval", granularity);
     if (comparedModel) params.set("compare", comparedModel);
+    if (page === "models" && modelWindow !== "latest") params.set("window", modelWindow);
     const query = params.toString();
     return "#" + page + (query ? "?" + query : "");
   }
@@ -124,10 +142,11 @@
     }
     granularity = params.get("interval") === "weekly" ? "weekly" : "daily";
     comparedModel = compareKeys.includes(compare) ? compare : "";
-    syncDateForm();
+    modelWindow = params.get("window") === "folds" ? "folds" : "latest";
     const target = Object.hasOwn(viewNames, page) ? page : "overview";
     const changedView = view && view !== target;
     render(target);
+    syncDateForm();
     if (changedView) window.scrollTo(0, 0);
   }
 
@@ -198,6 +217,7 @@
     disposeChart();
     const changedView = nextView !== view;
     view = nextView;
+    byId("filters").hidden = view === "models";
     for (const link of document.querySelectorAll("[data-view]")) {
       link.href = routeFor(link.dataset.view);
       if (link.dataset.view === view) link.setAttribute("aria-current", "page");
@@ -205,13 +225,18 @@
     }
     document.querySelector(".brand").href = routeFor("overview");
 
+    byId("page-title").textContent = viewNames[view];
+    byId("page-context").textContent = pageContext[view];
+    document.title = viewNames[view] + " | High-4";
+    const content = byId("view");
+    if (view === "models") {
+      renderModels(content);
+      return;
+    }
     const { start, end, rows } = selection();
     const total = sumRows(rows);
-    byId("page-title").textContent = viewNames[view];
-    document.title = viewNames[view] + " | High-4";
     byId("date-range").textContent = dateRange(start, end);
     byId("reset-filters").hidden = storeSelect.value === "all" && periodSelect.value === "all";
-    const content = byId("view");
     if (!rows.length) {
       content.innerHTML = '<p class="panel message">No observations for these filters.</p>';
       byId("export").disabled = true;
@@ -292,7 +317,8 @@
       <div class="grid">
         ${panel("Sales vs. forecast", `<div class="chart-tools">${legend(series)}${comparisonPicker}</div>` +
           chartContainer("Sales and forecast units by date"), granularity === "daily" ? "Units per day" : "Units per 7-day block", intervals)}
-        ${panel("Forecast accuracy", forecastBars(total), "WAPE · lower is better")}
+        ${panel("Forecast accuracy", forecastBars(total)
+          + `<a class="button button-secondary panel-action" href="${routeFor("models")}">Compare ensemble results</a>`, "WAPE · lower is better")}
       </div>
       ${panel("Stocking policy comparison", policyTable(total), "", `<a class="button button-quiet" href="${routeFor("policies")}">Simulate costs</a>`)}`;
 
@@ -319,6 +345,77 @@
         <span>${models[key]}</span><strong>${percent(forecast.wape)}</strong>
         <div class="track" aria-hidden="true"><span style="width:${100 * (forecast.wape ?? 0) / scale}%"></span></div>
       </div>`).join("")}</div>`;
+  }
+
+  function renderModels(content) {
+    byId("export").disabled = !modelComparison;
+    if (!modelComparison) {
+      content.innerHTML = '<p class="panel message">Model comparison data is unavailable.</p>';
+      return;
+    }
+    const { latest, folds, pooled, costs } = modelComparison;
+    const latestWindow = modelWindow === "latest";
+    const controls = `<div class="segmented" role="group" aria-label="Validation results">
+      ${modelWindows.map((key) => `<button type="button" data-model-window="${key}"
+        aria-pressed="${modelWindow === key}">${key === "latest" ? "Latest block" : "Earlier folds"}</button>`).join("")}</div>`;
+    const reference = latestWindow ? latest.models[0].wape : pooled.reference;
+    const candidate = latestWindow ? latest.models.at(-1).wape : pooled.round3;
+    const delta = (candidate - reference) * 100;
+    const heading = latestWindow ? "Latest validation block" : "Six earlier validation folds";
+    const subtitle = latestWindow ? dateRange(latest.start, latest.end) : "Pooled WAPE and results for each fold";
+    const metrics = `<dl class="metrics model-metrics">
+      ${metric("Phase 7 reference WAPE", scorePercent.format(reference), "", "", [])}
+      ${metric("Round 3 WAPE", scorePercent.format(candidate), "Proposed candidate", "", [])}
+      ${metric("Change in WAPE", scorePoints.format(delta) + " pp", "Round 3 compared with Phase 7",
+        delta <= 0 ? "favorable" : "unfavorable", [])}
+    </dl>`;
+
+    content.innerHTML = `<div class="model-toolbar"><div><h2>${heading}</h2><p class="panel-subtitle">${subtitle}</p></div>${controls}</div>
+      ${metrics}${latestWindow ? latestModelResults(latest, costs) : earlierFoldResults(folds, pooled)}
+      <p class="model-note">Earlier feature work used the latest block.
+        <a href="../reports/m5_ensemble_results.md">Read the experiment report</a></p>`;
+    for (const button of content.querySelectorAll("[data-model-window]")) {
+      button.addEventListener("click", () => {
+        modelWindow = button.dataset.modelWindow;
+        applyRoute();
+        content.querySelector(`[data-model-window="${modelWindow}"]`).focus();
+      });
+    }
+  }
+
+  function latestModelResults(latest, costs) {
+    const [reference] = latest.models;
+    const bestWape = Math.min(...latest.models.map((model) => model.wape));
+    const bestNsc = Math.min(...latest.models.map((model) => model.nsc));
+    const scale = Math.max(1, ...latest.models.map((model) => model.wape));
+    const accuracy = [...latest.models].sort((a, b) => a.wape - b.wape).map((model) => `
+      <div class="forecast-row ${model.wape === bestWape ? "is-point" : ""}">
+        <span>${model.name}</span><strong>${scorePercent.format(model.wape)}</strong>
+        <div class="track" aria-hidden="true"><span style="width:${100 * model.wape / scale}%"></span></div>
+      </div>`).join("");
+    const rows = latest.models.map((model) => `<tr><th scope="row">${model.name}</th>
+      <td>${scorePercent.format(model.wape)}</td>
+      <td>${scorePoints.format((model.wape - reference.wape) * 100)} pp</td>
+      <td class="${model.bias < 0 ? "negative" : ""}">${signedPercent(model.bias)}</td>
+      <td>${model.nsc.toFixed(4)}${model.nsc === bestNsc ? ' <span class="badge">Lowest NSC</span>' : ""}</td></tr>`).join("");
+    const results = table("Latest-block comparison",
+      ["Model", "WAPE", "Change vs. ref.", "Bias", "Provisional NSC"], rows);
+    return `<div class="grid model-grid">
+      ${panel("Accuracy and stock cost", results + `<p class="panel-note">
+        NSC uses forecast quantity, with costs of ${costs.short} per short unit and ${costs.excess} per excess unit.</p>`)}
+      ${panel("Forecast accuracy", `<div class="forecast-list">${accuracy}</div>`, "WAPE · lower is better")}
+    </div>`;
+  }
+
+  function earlierFoldResults(folds, pooled) {
+    const row = (label, { reference, round1, round3 }) => `<tr><th scope="row">${label}</th>
+      <td>${scorePercent.format(reference)}</td><td>${scorePercent.format(round1)}</td>
+      <td>${scorePercent.format(round3)}</td><td>${scorePoints.format((round3 - reference) * 100)} pp</td></tr>`;
+    const rows = folds.map((fold) => row(dateRange(fold.start, fold.end), fold)).join("")
+      + row("Pooled WAPE", pooled);
+    return panel("WAPE by validation fold", table("Earlier validation folds",
+      ["Date range", "Phase 7 reference", "Round 1", "Round 3", "Round 3 vs. ref."], rows)
+      + '<p class="panel-note">Pooled WAPE weights each fold by units sold. Round 2 was evaluated on three of these six folds.</p>');
   }
 
   function renderErrors(content, rows, total) {
@@ -591,7 +688,38 @@
     };
   }
 
+  function downloadCsv(records, filename) {
+    const csv = records.map((fields) => fields.join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv + "\n"], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    byId("announcement").textContent = "CSV prepared for download.";
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportModelComparison() {
+    const { latest, folds, pooled } = modelComparison;
+    if (modelWindow === "latest") {
+      downloadCsv([
+        ["start", "end", "model", "wape", "forecast_bias", "provisional_nsc"],
+        ...latest.models.map(({ name, wape, bias, nsc }) => [latest.start, latest.end, name, wape, bias, nsc]),
+      ], "high-4-models-latest.csv");
+    } else {
+      downloadCsv([
+        ["aggregate", "start", "end", "reference_wape", "round_1_wape", "round_3_wape"],
+        ...folds.map(({ start, end, reference, round1, round3 }) => ["fold", start, end, reference, round1, round3]),
+        ["pooled", "", "", pooled.reference, pooled.round1, pooled.round3],
+      ], "high-4-models-folds.csv");
+    }
+  }
+
   byId("export").addEventListener("click", () => {
+    if (view === "models") {
+      exportModelComparison();
+      return;
+    }
     const { rows, start, end } = selection();
     const headings = ["date", "store_id", "units_sold"];
     const modelFields = ["units", "error"];
@@ -600,19 +728,13 @@
     for (const key of Object.keys(models)) headings.push(...modelFields.map((field) => `${key}_${field}`));
     for (const key of Object.keys(policies)) headings.push(...policyFields.map((field) => `${key}_${field}`));
     if (includeScenario) headings.push("short_unit_cost", "excess_unit_cost", ...Object.keys(policies).map((key) => `${key}_scenario_nsc`));
-    const csv = [headings, ...rows.map((row) => [row.date, row.store, row.sales,
+    const records = [headings, ...rows.map((row) => [row.date, row.store, row.sales,
       ...Object.keys(models).flatMap((key) => modelFields.map((field) => row.forecasts[key][field])),
       ...Object.keys(policies).flatMap((key) => policyFields.map((field) => row.policies[key][field])),
       ...(includeScenario ? [scenario.short, scenario.excess, ...Object.keys(policies).map((key) =>
         normalizedCost(row.policies[key], row.sales, scenario))] : []),
-    ])].map((fields) => fields.join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv + "\n"], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `high-4-${view}-${storeSelect.value}-${start}_${end}.csv`;
-    link.click();
-    byId("announcement").textContent = "CSV prepared for download.";
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    ])];
+    downloadCsv(records, `high-4-${view}-${storeSelect.value}-${start}_${end}.csv`);
   });
   window.addEventListener("hashchange", readRoute);
   readRoute();

@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f7f2">
+  <meta name="theme-color" content="#192d23">
   <title>High-4 | Stock Planning</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23234e39'/%3E%3Cpath d='M5 18v-4h3v4H5Zm5 0v-7h3v7h-3Zm5 0V6h3v12h-3Z' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script defer src="validation-data.js"></script>
+  <script defer src="model-comparison-data.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -29,6 +30,7 @@
         <a href="#overview" data-view="overview" aria-current="page">Overview</a>
         <a href="#errors" data-view="errors">Error analysis</a>
         <a href="#policies" data-view="policies">Stock policies</a>
+        <a href="#models" data-view="models">Models</a>
       </nav>
       <span class="dataset-name">Walmart M5 <span aria-hidden="true">/</span> <strong>FOODS_3</strong></span>
     </div>
@@ -37,15 +39,16 @@
   <main id="content" class="workspace" tabindex="-1">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">DEVELOPMENT VALIDATION</p>
+        <p class="eyebrow">Development validation</p>
         <h1 id="page-title">Stock planning</h1>
+        <p id="page-context" class="page-context"></p>
       </div>
       <button id="export" class="button button-primary" type="button" disabled>
         <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Export CSV
       </button>
     </div>
 
-    <div class="filters" aria-label="Dashboard filters">
+    <div id="filters" class="filters" role="group" aria-label="Dashboard filters">
       <div class="filter">
         <svg class="icon" aria-hidden="true"><use href="#icon-store"/></svg>
         <label for="store">Store</label>
