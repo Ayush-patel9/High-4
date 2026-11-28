@@ -1,0 +1,74 @@
+{
+  "selection_file": "models/m5_ensemble/selection.json",
+  "method": "tiered_l1",
+  "refit_members": [
+    "lgb_l1_reference",
+    "lgb_l1_ids",
+    "lgb_huber_log"
+  ],
+  "folds": [
+    {
+      "validation_start": "2014-11-29",
+      "validation_end": "2015-01-09",
+      "fit_through": "2014-11-15",
+      "train_rows": 2648928,
+      "validation_rows": 132636
+    },
+    {
+      "validation_start": "2015-01-10",
+      "validation_end": "2015-02-20",
+      "fit_through": "2014-12-27",
+      "train_rows": 2781725,
+      "validation_rows": 133182
+    },
+    {
+      "validation_start": "2015-02-21",
+      "validation_end": "2015-04-03",
+      "fit_through": "2015-02-07",
+      "train_rows": 2916291,
+      "validation_rows": 135954
+    }
+  ],
+  "scores": {
+    "blend": [
+      {
+        "absolute_error": 182272.9430872117,
+        "actual_units": 270708.0,
+        "wape": 0.6733193813526446
+      },
+      {
+        "absolute_error": 183297.1045430001,
+        "actual_units": 290335.0,
+        "wape": 0.6313296865448538
+      },
+      {
+        "absolute_error": 186763.28066813145,
+        "actual_units": 286243.0,
+        "wape": 0.6524640975259882
+      }
+    ],
+    "reference": [
+      {
+        "absolute_error": 183670.73567585135,
+        "actual_units": 270708.0,
+        "wape": 0.6784828511748872
+      },
+      {
+        "absolute_error": 185696.3972255773,
+        "actual_units": 290335.0,
+        "wape": 0.6395935633856659
+      },
+      {
+        "absolute_error": 189575.5378706617,
+        "actual_units": 286243.0,
+        "wape": 0.6622888170912885
+      }
+    ]
+  },
+  "pooled_wape": {
+    "blend": 0.6518853472125625,
+    "reference": 0.6596859511098854
+  },
+  "note": "Weights frozen from the original three folds; these folds are out-of-sample for them.",
+  "holdout_read": false
+}

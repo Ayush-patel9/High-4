@@ -3,6 +3,8 @@
 High-4 is a forecasting and stock-planning project built on Walmart's M5 daily sales data. It predicts **observed unit sales for each product–store series 14 days ahead** and compares forecast-based stocking policies. The project focuses on leakage-safe validation, transparent cost assumptions, and reproducible comparisons with simple baselines.
 
 > **Current status:** the Phase 7 global LightGBM model is the reference model. It reached **64.64% WAPE** on the latest development validation block, compared with **74.60%** for the 28-day moving-average baseline. That block was also used during feature work, so this is not an independent test result. The final holdout has not been evaluated.
+>
+> **Ensemble candidate:** a volume-tiered weighted ensemble reached **63.41% WAPE** on the same block and **62.93%** pooled out-of-fold WAPE across six earlier folds (reference: 64.00%), improving every fold. It is proposed for the one-time holdout evaluation; see [ensemble results](reports/m5_ensemble_results.md).
 
 ## Contents
 
@@ -114,6 +116,7 @@ Experiments are bounded to development data and leave the Phase 7 reference unch
 | --- | --- | --- |
 | Cross-store and holiday-aligned features | Best challenger pooled WAPE was 61.99% versus 62.23% for the reference across three earlier folds. Its 0.245 percentage-point gain fell just short of the required 0.25-point minimum. On the latest block it scored 64.73% WAPE and 1.0741 NSC, both slightly worse than the reference. | Keep the reference. See [`reports/m5_shared_history_tuning.json`](reports/m5_shared_history_tuning.json). |
 | Forest and seasonal-feature candidates | The reference was selected at 62.23% pooled WAPE. The best pooled challenger scored 62.32%; on the latest block the seasonal L1 candidate scored 65.01% versus 64.64% for the reference. | Keep the reference. See [`reports/m5_forest_tuning.json`](reports/m5_forest_tuning.json). |
+| Weighted ensembles (three rounds) | Out-of-fold, WAPE-optimal blend weights over LightGBM, XGBoost, forest and baseline members. Round 3 combines Phase 7-feature and extended-feature L1 models with volume-tiered weights. It scored 62.93% pooled WAPE across six earlier folds, including the 2014 holiday season, against 64.00% for the reference, and 63.41% on the latest block against 64.64%. Round 2's extended-feature blend won three non-holiday folds but lost on the holiday-season latest block (65.04%). | Round 3 passes the gate and is the proposed holdout candidate. See [`reports/m5_ensemble_results.md`](reports/m5_ensemble_results.md). |
 | Expanded seasonal-history experiment | Adds same-weekday summaries, robust/longer rolling summaries, product/store categories, recency weighting, and a Poisson challenger. It has a fixed earlier-fold selection protocol and a separate development-only comparison. | Experimental code only; see the [handoff](reports/m5_improvement_handoff.md). It does not automatically promote a model. |
 
 The latest development block has already informed earlier work. Repeated selection on development windows can overfit; final model decisions should be made before evaluating the reserved holdout.
@@ -213,14 +216,25 @@ The command writes the report and a sibling `models/m5_shared_history_reproduced
 
 ### Forest and seasonal-feature comparison
 
-This experiment uses the same Phase 7 features and validation protocol. Forest fits are capped at a deterministic 250,000-row training sample; validation scores use every eligible row. Install the additional scikit-learn version used by the committed report, then run:
+This experiment uses the same Phase 7 features and validation protocol. Forest fits are capped at a deterministic 250,000-row training sample; validation scores use every eligible row. The scikit-learn version used by the committed report is pinned in `requirements.txt`. Run:
 
 ```sh
-python -m pip install scikit-learn==1.8.0
 python scripts/tune_m5_forests.py --report models/m5_forest_reproduced.json
 ```
 
 The script writes the report and its sibling selection file. Checked-in results are in [`reports/m5_forest_tuning.json`](reports/m5_forest_tuning.json) and [`reports/m5_forest_tuning_selection.json`](reports/m5_forest_tuning_selection.json).
+
+### Weighted ensembles
+
+These require the Phase 7 splits and engineered features. Each run writes `selection.json` before it reads the latest block, and refuses to overwrite an existing output directory. From `scripts/`:
+
+```sh
+python ensemble_m5.py --output-dir ../models/m5_ensemble                     # round 1, ~40 min
+python ensemble_m5_extended.py --profile combined --seasonal-folds \
+    --output-dir ../models/m5_ensemble_combined                             # round 3 candidate, ~80 min
+```
+
+`ensemble_m5_extended.py` builds a leakage-tested extended feature cache from the training split in `data/features_extended/` on first use. Options: `--seasonal-lift` adds last-year seasonal-lift features, `--holiday-fallback` adds a blend that uses the reference near major holidays, and `--lagged-price` adds completed-week prices. Prices are excluded under the current project rule. The protocol, results and limitations are in [`reports/m5_ensemble_results.md`](reports/m5_ensemble_results.md).
 
 ## Repository map
 
@@ -232,6 +246,8 @@ The script writes the report and its sibling selection file. Checked-in results 
 | `scripts/select_m5_features.py`, `freeze_m5_features.py` | Feature comparison and frozen Phase 7 predictor selection |
 | `scripts/train_m5_models.py` | Reference LightGBM training, baseline comparison, and stocking-policy calibration |
 | `scripts/experiment_m5.py`, `tune_m5_shared_history.py`, `tune_m5_forests.py` | Development-only model experiments |
+| `scripts/ensemble_m5.py`, `ensemble_m5_extended.py`, `rescore_m5_blend.py` | Weighted ensemble experiments and out-of-sample rescoring of a frozen blend |
+| `scripts/m5_ensemble_weights.py`, `m5_extended_features.py` | WAPE-optimal blend weights and selection gate; extended 14-day-safe predictors |
 | `tests/` | Synthetic tests for feature timing, data handling, and selection rules |
 | `reports/` | Data audits, frozen selections, validation reports, experiment results, and handoff notes |
 | `BRAIN.md` | Detailed chronological project decision log |
@@ -255,3 +271,4 @@ The script writes the report and its sibling selection file. Checked-in results 
 - [Validation errors and stocking trade-offs](reports/m5_validation_diagnostics.md)
 - [Cross-store experiment results](reports/m5_shared_history_tuning.json)
 - [Forest experiment results](reports/m5_forest_tuning.json)
+- [Weighted ensemble results](reports/m5_ensemble_results.md)

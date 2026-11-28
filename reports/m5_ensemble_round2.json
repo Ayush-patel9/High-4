@@ -1,0 +1,868 @@
+{
+  "rule": "Rounds: min pooled earlier-fold WAPE per member. Blend: min out-of-fold pooled WAPE with >=0.25 pp gain over the reference and no fold >0.25 pp worse.",
+  "selected": "convex_l1",
+  "final_blend": {
+    "method": "convex_l1",
+    "weights": {
+      "lgb_l1_reference": 0.0,
+      "lgb_l1_ext_wide": 0.3370986498004014,
+      "lgb_l1_ext_wide_s2": 0.29709311733675925,
+      "lgb_l1_ext_small": 0.3658082328628393,
+      "lgb_huber_log_ext": 0.0,
+      "lgb_tweedie_ext": 0.0,
+      "xgb_l1_ext": 0.0,
+      "weekday_baseline": 0.0
+    }
+  },
+  "all_final_blends": {
+    "reference": {
+      "method": "reference",
+      "weights": {
+        "lgb_l1_reference": 1.0
+      }
+    },
+    "equal_mean": {
+      "method": "equal_mean",
+      "weights": {
+        "lgb_l1_reference": 0.125,
+        "lgb_l1_ext_wide": 0.125,
+        "lgb_l1_ext_wide_s2": 0.125,
+        "lgb_l1_ext_small": 0.125,
+        "lgb_huber_log_ext": 0.125,
+        "lgb_tweedie_ext": 0.125,
+        "xgb_l1_ext": 0.125,
+        "weekday_baseline": 0.125
+      }
+    },
+    "convex_l1": {
+      "method": "convex_l1",
+      "weights": {
+        "lgb_l1_reference": 0.0,
+        "lgb_l1_ext_wide": 0.3370986498004014,
+        "lgb_l1_ext_wide_s2": 0.29709311733675925,
+        "lgb_l1_ext_small": 0.3658082328628393,
+        "lgb_huber_log_ext": 0.0,
+        "lgb_tweedie_ext": 0.0,
+        "xgb_l1_ext": 0.0,
+        "weekday_baseline": 0.0
+      }
+    },
+    "free_l1": {
+      "method": "free_l1",
+      "weights": {
+        "lgb_l1_reference": 0.0,
+        "lgb_l1_ext_wide": 0.33474636226730126,
+        "lgb_l1_ext_wide_s2": 0.29615568234032896,
+        "lgb_l1_ext_small": 0.3697122283376857,
+        "lgb_huber_log_ext": 0.0,
+        "lgb_tweedie_ext": 0.0,
+        "xgb_l1_ext": 0.0,
+        "weekday_baseline": 0.0
+      }
+    },
+    "tiered_l1": {
+      "method": "tiered_l1",
+      "weights": {
+        "0": {
+          "lgb_l1_reference": 0.8391575888079597,
+          "lgb_l1_ext_wide": 0.0,
+          "lgb_l1_ext_wide_s2": 0.0,
+          "lgb_l1_ext_small": 0.0,
+          "lgb_huber_log_ext": 0.0,
+          "lgb_tweedie_ext": 0.0,
+          "xgb_l1_ext": 0.0,
+          "weekday_baseline": 0.0
+        },
+        "1": {
+          "lgb_l1_reference": 0.0,
+          "lgb_l1_ext_wide": 0.402403740539413,
+          "lgb_l1_ext_wide_s2": 0.5016490247733841,
+          "lgb_l1_ext_small": 0.10291652265280597,
+          "lgb_huber_log_ext": 0.0,
+          "lgb_tweedie_ext": 0.0,
+          "xgb_l1_ext": 0.0,
+          "weekday_baseline": 0.0
+        },
+        "2": {
+          "lgb_l1_reference": 0.0,
+          "lgb_l1_ext_wide": 0.208399373407509,
+          "lgb_l1_ext_wide_s2": 0.37534856457930765,
+          "lgb_l1_ext_small": 0.0721924119045684,
+          "lgb_huber_log_ext": 0.3839712055159768,
+          "lgb_tweedie_ext": 0.0,
+          "xgb_l1_ext": 0.0,
+          "weekday_baseline": 0.0
+        },
+        "3": {
+          "lgb_l1_reference": 0.0,
+          "lgb_l1_ext_wide": 0.4957546176561134,
+          "lgb_l1_ext_wide_s2": 0.26888197993841206,
+          "lgb_l1_ext_small": 0.17011664745004754,
+          "lgb_huber_log_ext": 0.07452536518721448,
+          "lgb_tweedie_ext": 0.0,
+          "xgb_l1_ext": 0.0,
+          "weekday_baseline": 0.0
+        }
+      },
+      "tier_edges_units_per_day": [
+        0.5,
+        2.0,
+        6.0
+      ]
+    }
+  },
+  "members": [
+    "lgb_l1_reference",
+    "lgb_l1_ext_wide",
+    "lgb_l1_ext_wide_s2",
+    "lgb_l1_ext_small",
+    "lgb_huber_log_ext",
+    "lgb_tweedie_ext",
+    "xgb_l1_ext",
+    "weekday_baseline"
+  ],
+  "chosen_rounds": {
+    "lgb_l1_reference": 220,
+    "lgb_l1_ext_wide": 800,
+    "lgb_l1_ext_wide_s2": 800,
+    "lgb_l1_ext_small": 1000,
+    "lgb_huber_log_ext": 300,
+    "lgb_tweedie_ext": 700,
+    "xgb_l1_ext": 350,
+    "weekday_baseline": 0
+  },
+  "features": [
+    "sales_lag_14d",
+    "sales_lag_21d",
+    "sales_lag_28d",
+    "sales_lag_42d",
+    "sales_lag_56d",
+    "sales_mean_7d",
+    "sales_mean_28d",
+    "sales_mean_56d",
+    "sales_std_28d",
+    "sales_nonzero_rate_28d",
+    "sales_observed_days_28d",
+    "day_of_week",
+    "month",
+    "day_of_month",
+    "sales_lag_364d",
+    "sales_annual_mean_15d",
+    "day_of_year",
+    "iso_week_of_year",
+    "is_new_years_day",
+    "is_thanksgiving",
+    "is_christmas_day",
+    "sales_lag_35d",
+    "snap_CA",
+    "is_independence_day",
+    "weekday_mean_8w",
+    "weekday_mean_16w",
+    "weekday_median_8w",
+    "weekday_observations_8w",
+    "sales_median_28d",
+    "sales_max_28d",
+    "sales_mean_84d",
+    "sales_mean_182d",
+    "sales_nonzero_rate_182d",
+    "sales_lag_357d",
+    "sales_lag_371d",
+    "days_since_sale",
+    "series_age_days",
+    "other_store_sales_lag_14d",
+    "other_store_sales_mean_28d",
+    "item_mean_store_sales_28d",
+    "item_mean_store_sales_7d",
+    "item_weekday_mean_8w",
+    "store_total_mean_28d",
+    "store_total_mean_7d",
+    "store_total_lag_14d",
+    "store_weekday_mean_8w",
+    "days_to_new_year",
+    "days_to_super_bowl",
+    "days_to_easter",
+    "days_to_mothers_day",
+    "days_to_memorial_day",
+    "days_to_july_4",
+    "days_to_labor_day",
+    "days_to_halloween",
+    "days_to_thanksgiving",
+    "days_to_christmas",
+    "is_snap_window",
+    "week_of_month",
+    "share_of_item",
+    "trend_7_56",
+    "trend_28_182",
+    "store_trend_7_28",
+    "annual_weekday_mean",
+    "item_id",
+    "store_id"
+  ],
+  "lagged_price": false,
+  "member_trials": [
+    {
+      "member": "lgb_l1_reference",
+      "rounds": 220,
+      "pooled_wape": 0.6223256601406879,
+      "folds": [
+        {
+          "absolute_error": 188904.23473592172,
+          "actual_units": 291202.0,
+          "wape": 0.6487051419149653
+        },
+        {
+          "absolute_error": 199275.843242921,
+          "actual_units": 334964.0,
+          "wape": 0.5949171948117439
+        },
+        {
+          "absolute_error": 201450.45895503386,
+          "actual_units": 321297.0,
+          "wape": 0.6269914096771332
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_wide",
+      "rounds": 300,
+      "pooled_wape": 0.6125674194709878,
+      "folds": [
+        {
+          "absolute_error": 186576.247509624,
+          "actual_units": 291202.0,
+          "wape": 0.6407107351928352
+        },
+        {
+          "absolute_error": 196781.65847412328,
+          "actual_units": 334964.0,
+          "wape": 0.5874710669627878
+        },
+        {
+          "absolute_error": 197027.05897049318,
+          "actual_units": 321297.0,
+          "wape": 0.6132240854116072
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_wide",
+      "rounds": 500,
+      "pooled_wape": 0.6123054150468354,
+      "folds": [
+        {
+          "absolute_error": 186547.68753146764,
+          "actual_units": 291202.0,
+          "wape": 0.640612659018371
+        },
+        {
+          "absolute_error": 196652.27118635512,
+          "actual_units": 334964.0,
+          "wape": 0.5870847947431818
+        },
+        {
+          "absolute_error": 196936.76673869707,
+          "actual_units": 321297.0,
+          "wape": 0.6129430612134475
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_wide",
+      "rounds": 800,
+      "pooled_wape": 0.6120716667031385,
+      "folds": [
+        {
+          "absolute_error": 186620.922271567,
+          "actual_units": 291202.0,
+          "wape": 0.6408641502172615
+        },
+        {
+          "absolute_error": 196500.5245137678,
+          "actual_units": 334964.0,
+          "wape": 0.5866317709179727
+        },
+        {
+          "absolute_error": 196793.8107642209,
+          "actual_units": 321297.0,
+          "wape": 0.6124981271665185
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_wide_s2",
+      "rounds": 300,
+      "pooled_wape": 0.6126491863268309,
+      "folds": [
+        {
+          "absolute_error": 186517.74101893697,
+          "actual_units": 291202.0,
+          "wape": 0.6405098214261474
+        },
+        {
+          "absolute_error": 196545.03356670696,
+          "actual_units": 334964.0,
+          "wape": 0.5867646480418999
+        },
+        {
+          "absolute_error": 197399.66143913427,
+          "actual_units": 321297.0,
+          "wape": 0.6143837677884769
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_wide_s2",
+      "rounds": 500,
+      "pooled_wape": 0.6122138718897034,
+      "folds": [
+        {
+          "absolute_error": 186311.11142534134,
+          "actual_units": 291202.0,
+          "wape": 0.6398002466512639
+        },
+        {
+          "absolute_error": 196431.99108231795,
+          "actual_units": 334964.0,
+          "wape": 0.5864271715238591
+        },
+        {
+          "absolute_error": 197306.8891945749,
+          "actual_units": 321297.0,
+          "wape": 0.6140950248355102
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_wide_s2",
+      "rounds": 800,
+      "pooled_wape": 0.6121266637715356,
+      "folds": [
+        {
+          "absolute_error": 186379.01554087363,
+          "actual_units": 291202.0,
+          "wape": 0.6400334322596467
+        },
+        {
+          "absolute_error": 196446.3241280602,
+          "actual_units": 334964.0,
+          "wape": 0.5864699613333378
+        },
+        {
+          "absolute_error": 197142.02556803654,
+          "actual_units": 321297.0,
+          "wape": 0.6135819057384182
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_small",
+      "rounds": 400,
+      "pooled_wape": 0.6134156553109706,
+      "folds": [
+        {
+          "absolute_error": 186431.0208778753,
+          "actual_units": 291202.0,
+          "wape": 0.6402120207892642
+        },
+        {
+          "absolute_error": 196610.54625097485,
+          "actual_units": 334964.0,
+          "wape": 0.5869602293111345
+        },
+        {
+          "absolute_error": 198147.06989904807,
+          "actual_units": 321297.0,
+          "wape": 0.6167099907532535
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_small",
+      "rounds": 700,
+      "pooled_wape": 0.6127908885591223,
+      "folds": [
+        {
+          "absolute_error": 186224.760299902,
+          "actual_units": 291202.0,
+          "wape": 0.639503713229655
+        },
+        {
+          "absolute_error": 196486.44692584826,
+          "actual_units": 334964.0,
+          "wape": 0.5865897437511143
+        },
+        {
+          "absolute_error": 197885.48642114142,
+          "actual_units": 321297.0,
+          "wape": 0.6158958422305264
+        }
+      ]
+    },
+    {
+      "member": "lgb_l1_ext_small",
+      "rounds": 1000,
+      "pooled_wape": 0.612188377248397,
+      "folds": [
+        {
+          "absolute_error": 186027.9600611427,
+          "actual_units": 291202.0,
+          "wape": 0.638827892875539
+        },
+        {
+          "absolute_error": 196291.5697606129,
+          "actual_units": 334964.0,
+          "wape": 0.5860079583495925
+        },
+        {
+          "absolute_error": 197706.30665114237,
+          "actual_units": 321297.0,
+          "wape": 0.6153381657816362
+        }
+      ]
+    },
+    {
+      "member": "lgb_huber_log_ext",
+      "rounds": 300,
+      "pooled_wape": 0.6368012729461799,
+      "folds": [
+        {
+          "absolute_error": 195481.34950693278,
+          "actual_units": 291202.0,
+          "wape": 0.6712912325702872
+        },
+        {
+          "absolute_error": 204916.48934941582,
+          "actual_units": 334964.0,
+          "wape": 0.6117567540076421
+        },
+        {
+          "absolute_error": 202947.80561305786,
+          "actual_units": 321297.0,
+          "wape": 0.6316517291261913
+        }
+      ]
+    },
+    {
+      "member": "lgb_huber_log_ext",
+      "rounds": 500,
+      "pooled_wape": 0.6398811260526215,
+      "folds": [
+        {
+          "absolute_error": 197145.47024888103,
+          "actual_units": 291202.0,
+          "wape": 0.6770058936713382
+        },
+        {
+          "absolute_error": 205713.01409311747,
+          "actual_units": 334964.0,
+          "wape": 0.6141346953497017
+        },
+        {
+          "absolute_error": 203405.2069911965,
+          "actual_units": 321297.0,
+          "wape": 0.6330753383666716
+        }
+      ]
+    },
+    {
+      "member": "lgb_tweedie_ext",
+      "rounds": 400,
+      "pooled_wape": 0.657265778667332,
+      "folds": [
+        {
+          "absolute_error": 206252.22312318493,
+          "actual_units": 291202.0,
+          "wape": 0.7082788687000259
+        },
+        {
+          "absolute_error": 207988.8899814584,
+          "actual_units": 334964.0,
+          "wape": 0.620929084861234
+        },
+        {
+          "absolute_error": 208493.89334884303,
+          "actual_units": 321297.0,
+          "wape": 0.6489132900364555
+        }
+      ]
+    },
+    {
+      "member": "lgb_tweedie_ext",
+      "rounds": 700,
+      "pooled_wape": 0.6551068004307226,
+      "folds": [
+        {
+          "absolute_error": 204956.0991233834,
+          "actual_units": 291202.0,
+          "wape": 0.7038279239956573
+        },
+        {
+          "absolute_error": 207664.50867940212,
+          "actual_units": 334964.0,
+          "wape": 0.6199606783994761
+        },
+        {
+          "absolute_error": 208068.84665370826,
+          "actual_units": 321297.0,
+          "wape": 0.6475903810297272
+        }
+      ]
+    },
+    {
+      "member": "xgb_l1_ext",
+      "rounds": 350,
+      "pooled_wape": 0.6357649245949818,
+      "folds": [
+        {
+          "absolute_error": 195012.38500762603,
+          "actual_units": 291202.0,
+          "wape": 0.6696807886196731
+        },
+        {
+          "absolute_error": 205115.55285696912,
+          "actual_units": 334964.0,
+          "wape": 0.6123510372964531
+        },
+        {
+          "absolute_error": 202235.80488694005,
+          "actual_units": 321297.0,
+          "wape": 0.6294357086650049
+        }
+      ]
+    },
+    {
+      "member": "weekday_baseline",
+      "rounds": 0,
+      "pooled_wape": 0.6841776407099802,
+      "folds": [
+        {
+          "absolute_error": 206576.5,
+          "actual_units": 291202.0,
+          "wape": 0.7093924492276839
+        },
+        {
+          "absolute_error": 214322.5,
+          "actual_units": 334964.0,
+          "wape": 0.6398374153640392
+        },
+        {
+          "absolute_error": 227334.0,
+          "actual_units": 321297.0,
+          "wape": 0.7075509575252803
+        }
+      ]
+    }
+  ],
+  "out_of_fold_blend_scores": {
+    "reference": [
+      {
+        "absolute_error": 188904.23473592172,
+        "actual_units": 291202.0,
+        "wape": 0.6487051419149653
+      },
+      {
+        "absolute_error": 199275.843242921,
+        "actual_units": 334964.0,
+        "wape": 0.5949171948117439
+      },
+      {
+        "absolute_error": 201450.45895503386,
+        "actual_units": 321297.0,
+        "wape": 0.6269914096771332
+      }
+    ],
+    "equal_mean": [
+      {
+        "absolute_error": 191017.2602939268,
+        "actual_units": 291202.0,
+        "wape": 0.6559613611648506
+      },
+      {
+        "absolute_error": 199598.18539211835,
+        "actual_units": 334964.0,
+        "wape": 0.5958795135958442
+      },
+      {
+        "absolute_error": 200915.67968053243,
+        "actual_units": 321297.0,
+        "wape": 0.625326970623854
+      }
+    ],
+    "convex_l1": [
+      {
+        "absolute_error": 186263.80836249073,
+        "actual_units": 291202.0,
+        "wape": 0.6396378059302159
+      },
+      {
+        "absolute_error": 196172.78503405466,
+        "actual_units": 334964.0,
+        "wape": 0.5856533389679328
+      },
+      {
+        "absolute_error": 197264.62194706206,
+        "actual_units": 321297.0,
+        "wape": 0.6139634728835378
+      }
+    ],
+    "free_l1": [
+      {
+        "absolute_error": 186289.6898107679,
+        "actual_units": 291202.0,
+        "wape": 0.639726683919643
+      },
+      {
+        "absolute_error": 196247.93682640328,
+        "actual_units": 334964.0,
+        "wape": 0.5858776967865301
+      },
+      {
+        "absolute_error": 197291.29720128578,
+        "actual_units": 321297.0,
+        "wape": 0.6140464965476982
+      }
+    ],
+    "tiered_l1": [
+      {
+        "absolute_error": 186798.55936798145,
+        "actual_units": 291202.0,
+        "wape": 0.641474163529033
+      },
+      {
+        "absolute_error": 195855.78086659635,
+        "actual_units": 334964.0,
+        "wape": 0.5847069561702044
+      },
+      {
+        "absolute_error": 197323.5482985138,
+        "actual_units": 321297.0,
+        "wape": 0.6141468743826236
+      }
+    ]
+  },
+  "out_of_fold_pooled_wape": {
+    "reference": 0.6223256601406879,
+    "equal_mean": 0.6243316365563379,
+    "convex_l1": 0.6118457558169633,
+    "free_l1": 0.6119805457716628,
+    "tiered_l1": 0.6121377705863887
+  },
+  "folds": [
+    {
+      "validation_start": "2015-04-04",
+      "validation_end": "2015-05-15",
+      "fit_through": "2015-03-21",
+      "train_rows": 3052537,
+      "validation_rows": 136458
+    },
+    {
+      "validation_start": "2015-08-08",
+      "validation_end": "2015-09-18",
+      "fit_through": "2015-07-25",
+      "train_rows": 3463783,
+      "validation_rows": 137466
+    },
+    {
+      "validation_start": "2015-10-03",
+      "validation_end": "2015-11-13",
+      "fit_through": "2015-09-19",
+      "train_rows": 3647516,
+      "validation_rows": 138054
+    }
+  ],
+  "latest_development": {
+    "validation_start": "2015-11-28",
+    "validation_end": "2016-01-08",
+    "fit_through": "2015-11-14",
+    "train_rows": 3831588,
+    "validation_rows": 138054,
+    "scores": {
+      "lgb_l1_reference": {
+        "absolute_error": 173141.66743236556,
+        "actual_units": 267839.0,
+        "wape": 0.6464393439057253,
+        "signed_bias_ratio": -0.2055759654814837,
+        "q_equal_y_hat": {
+          "understock_units": 114101.46422548033,
+          "overstock_units": 59040.20320688522,
+          "stocked_units": 212777.73898140487,
+          "actual_units": 267839,
+          "cost": 287243.13165784586,
+          "nsc": 1.0724469985993297
+        }
+      },
+      "lgb_l1_ext_wide": {
+        "absolute_error": 173985.0047417272,
+        "actual_units": 267839.0,
+        "wape": 0.6495880164640967,
+        "signed_bias_ratio": -0.21751636263305943,
+        "q_equal_y_hat": {
+          "understock_units": 116122.1848965016,
+          "overstock_units": 57862.8198452256,
+          "stocked_units": 209579.634948724,
+          "actual_units": 267839,
+          "cost": 290107.1896382288,
+          "nsc": 1.0831402060126747
+        }
+      },
+      "lgb_l1_ext_wide_s2": {
+        "absolute_error": 174353.48581122686,
+        "actual_units": 267839.0,
+        "wape": 0.6509637723080912,
+        "signed_bias_ratio": -0.21094863201592925,
+        "q_equal_y_hat": {
+          "understock_units": 115426.87823087067,
+          "overstock_units": 58926.60758035618,
+          "stocked_units": 211338.72934948554,
+          "actual_units": 267839,
+          "cost": 289780.3640420975,
+          "nsc": 1.0819199744701016
+        }
+      },
+      "lgb_l1_ext_small": {
+        "absolute_error": 174928.01740527336,
+        "actual_units": 267839.0,
+        "wape": 0.6531088355514819,
+        "signed_bias_ratio": -0.21360711566750007,
+        "q_equal_y_hat": {
+          "understock_units": 116070.16682927046,
+          "overstock_units": 58857.85057600291,
+          "stocked_units": 210626.68374673245,
+          "actual_units": 267839,
+          "cost": 290998.1842345438,
+          "nsc": 1.086466811160973
+        }
+      },
+      "lgb_huber_log_ext": {
+        "absolute_error": 176953.15908355505,
+        "actual_units": 267839.0,
+        "wape": 0.6606698766182485,
+        "signed_bias_ratio": -0.27176077090357936,
+        "q_equal_y_hat": {
+          "understock_units": 124870.64610079942,
+          "overstock_units": 52082.51298275562,
+          "stocked_units": 195050.8668819562,
+          "actual_units": 267839,
+          "cost": 301823.8051843545,
+          "nsc": 1.1268852003791625
+        }
+      },
+      "lgb_tweedie_ext": {
+        "absolute_error": 176522.7631337097,
+        "actual_units": 267839.0,
+        "wape": 0.6590629562300848,
+        "signed_bias_ratio": -0.08886885816516397,
+        "q_equal_y_hat": {
+          "understock_units": 100162.65461790453,
+          "overstock_units": 76360.10851580519,
+          "stocked_units": 244036.45389790068,
+          "actual_units": 267839,
+          "cost": 276685.41775161424,
+          "nsc": 1.0330288634277094
+        }
+      },
+      "xgb_l1_ext": {
+        "absolute_error": 179884.40190291277,
+        "actual_units": 267839.0,
+        "wape": 0.6716139244206885,
+        "signed_bias_ratio": -0.13757299458611918,
+        "q_equal_y_hat": {
+          "understock_units": 108365.90759993216,
+          "overstock_units": 71518.49430298059,
+          "stocked_units": 230991.58670304844,
+          "actual_units": 267839,
+          "cost": 288250.30950284493,
+          "nsc": 1.0762073839240922
+        }
+      },
+      "weekday_baseline": {
+        "absolute_error": 199171.0,
+        "actual_units": 267839.0,
+        "wape": 0.7436221013369972,
+        "signed_bias_ratio": -0.05976351464872554,
+        "q_equal_y_hat": {
+          "understock_units": 107589.0,
+          "overstock_units": 91582.0,
+          "stocked_units": 251832.0,
+          "actual_units": 267839,
+          "cost": 306760.0,
+          "nsc": 1.1453149093298587
+        }
+      },
+      "ensemble_equal_mean": {
+        "absolute_error": 175864.31167474814,
+        "actual_units": 267839.0,
+        "wape": 0.6566045709353311,
+        "signed_bias_ratio": -0.17570177676269508,
+        "q_equal_y_hat": {
+          "understock_units": 111462.04993054582,
+          "overstock_units": 64402.261744202326,
+          "stocked_units": 220779.21181365653,
+          "actual_units": 267839,
+          "cost": 287326.361605294,
+          "nsc": 1.0727577447843444
+        }
+      },
+      "ensemble_convex_l1": {
+        "absolute_error": 174207.48500647576,
+        "actual_units": 267839.0,
+        "wape": 0.650418665715134,
+        "signed_bias_ratio": -0.21413510034589253,
+        "q_equal_y_hat": {
+          "understock_units": 115780.60807400964,
+          "overstock_units": 58426.876932466126,
+          "stocked_units": 210485.26885845652,
+          "actual_units": 267839,
+          "cost": 289988.0930804854,
+          "nsc": 1.0826955487456473
+        }
+      },
+      "ensemble_free_l1": {
+        "absolute_error": 174212.59746680048,
+        "actual_units": 267839.0,
+        "wape": 0.6504377535265606,
+        "signed_bias_ratio": -0.2136453369553696,
+        "q_equal_y_hat": {
+          "understock_units": 115717.57543579488,
+          "overstock_units": 58495.02203100563,
+          "stocked_units": 210616.44659521076,
+          "actual_units": 267839,
+          "cost": 289930.17290259537,
+          "nsc": 1.0824792987675258
+        }
+      },
+      "ensemble_tiered_l1": {
+        "absolute_error": 172164.4368077502,
+        "actual_units": 267839.0,
+        "wape": 0.6427907691103618,
+        "signed_bias_ratio": -0.22585569737511613,
+        "q_equal_y_hat": {
+          "understock_units": 116328.70046850195,
+          "overstock_units": 55835.73633924822,
+          "stocked_units": 207346.03587074627,
+          "actual_units": 267839,
+          "cost": 288493.13727625215,
+          "nsc": 1.0771140023531007
+        }
+      }
+    }
+  },
+  "stocking_cost": {
+    "underage_cost": 2.0,
+    "overage_cost": 1.0
+  },
+  "forecast_lead_days": 14,
+  "holdout_read": false,
+  "limitations": [
+    "Latest development was used in earlier feature work; it is not an independent test.",
+    "Member rounds were chosen on the same earlier folds used for blend weights.",
+    "NSC uses provisional costs and q equal to the forecast."
+  ],
+  "versions": {
+    "duckdb": "2.0.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "scikit_learn": "1.8.0",
+    "numpy": "2.3.5"
+  }
+}
