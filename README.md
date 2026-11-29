@@ -271,6 +271,20 @@ open /dashboard/benchmarks.html to compare models, windows and error groups,
 rank accuracy or efficiency, and export CSV. The fixed training budget and
 numeric calendar representation are documented beside the results.
 
+## Accuracy and stocking-cost audit
+
+The [forecast accuracy review](reports/forecast_accuracy_review.md) independently
+reproduces reference WAPE, checks lag/window alignment, compares scoring grains
+and calibrates integer stocking rules on earlier development windows. The
+required row-level WAPE is 64.64%, corresponding to MAE 1.254 units against mean
+sales of 1.940 units. The same reference forecasts have 21.64% WAPE on all-store
+daily totals. The primary metric remains product-store-day WAPE.
+
+Calibrating quantile rounding on earlier windows gives latest development NSC
+1.01246, compared with 1.13332 for upward rounding. This is development evidence,
+and the final holdout remains reserved. The trainer now compares multiple integer
+policies and keeps the continuous q=y_hat comparator.
+
 ## Repository map
 
 | Path | Purpose |

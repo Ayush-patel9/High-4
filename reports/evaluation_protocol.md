@@ -12,9 +12,9 @@ A cost-implied quantile uses alpha = c_u / (c_u + c_o), which is 2/3 under the d
 
 ## Forecasts and physical quantities
 
-Keep continuous nonnegative y_hat for WAPE and the required q = y_hat comparator. Report a separate operational quantity in whole units. The project's conservative rounding convention is ceil(max(forecast + margin, 0)). Rounding is a policy choice, and its shortage/excess totals are scored independently of the continuous comparator.
+Keep continuous nonnegative y_hat for WAPE and the required q = y_hat comparator. Report a separate operational quantity in whole units. The trainer compares floor, nearest and ceiling rules, a fixed scaled-point grid and quantile policies on earlier development windows. Rounding is selected by cost, and shortage/excess totals are scored independently of the continuous comparator. Legacy ceiling scenarios remain available for comparison.
 
-The training pipeline compares the rounded safety-margin policy with the rounded cost-implied quantile policy on the earlier development windows. It selects an operational policy from these integer alternatives and retains the continuous comparator in every report. A zero safety margin gives rounded forecast stocking. All policy choices and tuning stay within development.
+The training pipeline selects an integer policy using earlier-window costs and retains the continuous comparator in every report. Latest-block operational scores are reported separately from the legacy comparison table. See the [accuracy and cost audit](forecast_accuracy_review.md) for the measured improvement from calibrating rounding. All policy choices and tuning stay within development.
 
 For zero total observed sales, WAPE and NSC are undefined and are represented as null in JSON. Absolute error, shortage and excess remain reported. Invalid values, unaligned arrays and negative physical quantities are rejected. Shared computations use float64 reductions.
 

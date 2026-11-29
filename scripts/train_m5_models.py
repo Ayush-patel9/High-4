@@ -13,6 +13,7 @@ import pandas as pd
 
 from build_m5_features import OUTPUT as FEATURE_DIR, SCALED_FEATURES
 from select_m5_features import EARLIER_FOLDS
+from m5_stocking_policies import integer_policy_candidates, select_integer_policy
 from m5_metrics import (DEFAULT_UNDERAGE_COST, DEFAULT_OVERAGE_COST, point_metrics,
                         stocking_metrics, stock_quantity)
 from split_m5_data import DATA_DIR, FORECAST_LEAD, VALIDATION_DAYS
@@ -43,6 +44,11 @@ def feature_digest(content):
 def matches_feature_digest(content, expected):
     # Accept legacy reports that recorded raw bytes before canonicalization.
     return expected in (feature_digest(content), hashlib.sha256(content).hexdigest())
+
+
+def load_saved_model(path):
+    # LightGBM tree-size offsets assume LF. Universal-newline reading repairs CRLF checkouts.
+    return lgb.Booster(model_str=Path(path).read_text(encoding="utf-8"))
 
 
 def load_fold(db, columns, categorical, start, end):
@@ -195,22 +201,29 @@ def main():
         }
         margin = min(margins, key=lambda value: (margins[value]["nsc"], value))
         quantile_trials = []
+        raw_quantile_trials = []
         for fold, _, _ in tuning_folds:
             start = date.fromisoformat(fold["validation_start"])
             end = date.fromisoformat(fold["validation_end"])
             train, validation, _, _ = load_fold(db, columns, categorical, start, end)
             model = fit_model(train, columns, categorical, parameters, changes, rounds, alpha=alpha)
-            quantile_trials.append(stock_quantity(predict(model, validation, columns, rounds)))
+            raw_quantile = predict(model, validation, columns, rounds)
+            raw_quantile_trials.append(raw_quantile)
+            quantile_trials.append(stock_quantity(raw_quantile))
             del train, validation
         tuning_stocking = {
             "q_equal_y_hat": stocking_metrics(tuning_actual, tuning_point, *costs),
             "safety_margin": margins[margin],
             "quantile": stocking_metrics(tuning_actual, np.concatenate(quantile_trials), *costs),
         }
-        # Select a whole-unit operational policy; preserve q=y_hat as the required comparator.
-        chosen_policy = min(("safety_margin", "quantile"), key=lambda policy: tuning_stocking[policy]["nsc"])
-        for (fold, fold_actual, predictions), quantile_quantity in zip(tuning_folds, quantile_trials, strict=True):
+        integer_tuning = integer_policy_candidates(tuning_point, np.concatenate(raw_quantile_trials), margin)
+        chosen_policy, integer_tuning_scores = select_integer_policy(tuning_actual, integer_tuning, *costs)
+        for (fold, fold_actual, predictions), quantile_quantity, raw_quantity in zip(
+            tuning_folds, quantile_trials, raw_quantile_trials, strict=True
+        ):
             fold_point = predictions[(configuration, rounds)]
+            fold["selected_operational_policy"] = stocking_metrics(
+                fold_actual, integer_policy_candidates(fold_point, raw_quantity, margin)[chosen_policy], *costs)
             fold["policy_comparison"] = {
                 "q_equal_y_hat": stocking_metrics(fold_actual, fold_point, *costs),
                 "safety_margin": stocking_metrics(fold_actual, stock_quantity(fold_point, margin), *costs),
@@ -233,12 +246,17 @@ def main():
         point = predict(point_model, validation, columns, rounds)
         quantile = predict(quantile_model, validation, columns, rounds)
         forecasts = {**baseline_predictions(validation), "lightgbm": point}
-        quantities = {"q_equal_y_hat": point, "safety_margin": stock_quantity(point, margin), "quantile": stock_quantity(quantile)}
+        operational_quantities = integer_policy_candidates(point, quantile, margin)
+        quantities = {"q_equal_y_hat": point, "safety_margin": stock_quantity(point, margin),
+                      "quantile": stock_quantity(quantile), **operational_quantities}
         comparisons = {
             name: {**point_metrics(actual, forecast), "q_equal_y_hat": stocking_metrics(actual, forecast, *costs)}
             for name, forecast in forecasts.items()
         }
-        policies = {name: stocking_metrics(actual, quantity, *costs) for name, quantity in quantities.items()}
+        policies = {name: stocking_metrics(actual, quantities[name], *costs)
+                    for name in ("q_equal_y_hat", "safety_margin", "quantile")}
+        operational_scores = {name: stocking_metrics(actual, quantity, *costs)
+                              for name, quantity in operational_quantities.items()}
 
         point_model.save_model(str(staged / "point_model.txt"))
         quantile_model.save_model(str(staged / "quantile_model.txt"))
@@ -273,11 +291,14 @@ def main():
             },
             "policy_tuning": {
                 "margin_candidates": [{"margin": value, **metrics} for value, metrics in margins.items()],
-                "selected_margin": margin, "quantile_alpha": alpha, "quantity_rounding": "ceiling for operational policies; q_equal_y_hat stays continuous",
+                "selected_margin": margin, "quantile_alpha": alpha, "quantity_rounding": "floor, nearest and ceiling compared on earlier folds; q_equal_y_hat stays continuous",
                 "policy": chosen_policy, "pooled_costs": tuning_stocking,
+                "integer_policy_trials": integer_tuning_scores,
             },
             "latest_development_validation": {
                 **comparison, "forecast_comparison": comparisons, "policy_comparison": policies,
+                "operational_policy_comparison": operational_scores,
+                "selected_operational_policy": operational_scores[chosen_policy],
             },
             "library_versions": {"duckdb": duckdb.__version__, "lightgbm": lgb.__version__},
         }

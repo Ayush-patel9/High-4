@@ -46,9 +46,16 @@ def stocking_metrics(actual, quantity, underage_cost=DEFAULT_UNDERAGE_COST,
             "cost": cost, "nsc": cost / actual_units if actual_units else None}
 
 
-def stock_quantity(forecast, margin=0.0):
-    """Conservative whole-unit operational quantity; point forecasts stay continuous."""
+def stock_quantity(forecast, margin=0.0, rounding='ceiling'):
+    """Whole-unit quantity under an explicitly selected rounding convention."""
     values = np.asarray(forecast, dtype=np.float64)
     if not np.isfinite(values).all() or not math.isfinite(margin) or margin < 0:
         raise ValueError("Forecasts must be finite and the margin finite and nonnegative")
-    return np.ceil(np.maximum(values + margin, 0))
+    values = np.maximum(values + margin, 0)
+    if rounding == "ceiling":
+        return np.ceil(values)
+    if rounding == "floor":
+        return np.floor(values)
+    if rounding == "nearest":
+        return np.floor(values + 0.5)
+    raise ValueError("Rounding must be ceiling, floor or nearest")
