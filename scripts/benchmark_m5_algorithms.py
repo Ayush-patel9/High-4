@@ -1,4 +1,4 @@
-"""Run the prescribed algorithms and three analyses on development data only."""
+"""Compare regression pipelines, prediction errors and efficiency on development data."""
 
 import argparse
 import hashlib
@@ -32,7 +32,8 @@ from prepare_m5_development import EXPERIMENT_SPLIT_DIR
 from select_m5_features import EARLIER_FOLDS
 from split_m5_data import FORECAST_LEAD, TRAIN_FILE, VALIDATION_FILE, VALID_SALES
 from train_m5_models import FROZEN_FEATURES
-from m5_metrics import point_metrics, stocking_metrics, stock_quantity
+from m5_metrics import (DEFAULT_UNDERAGE_COST, DEFAULT_OVERAGE_COST,
+                        point_metrics, stocking_metrics, stock_quantity)
 
 
 SEED = 42
@@ -235,6 +236,8 @@ def main():
         records = benchmark(db, columns, starts, args.sample_rows, args.output_dir)
     report = {
         "evaluation": "development", "holdout_read": False,
+        "stocking_cost": {"underage_cost": DEFAULT_UNDERAGE_COST, "overage_cost": DEFAULT_OVERAGE_COST,
+                         "normalizer": "total observed units sold", "operational_rounding": "ceiling"},
         "protocol": {"seed": SEED, "threads": THREADS, "sample_limit": args.sample_rows,
                      "forecast_lead": FORECAST_LEAD, "predictors": columns,
                      "models": {name: {key: str(value) for key, value in model.get_params().items()}

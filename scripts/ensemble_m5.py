@@ -8,7 +8,6 @@ earlier folds) are written to disk before the latest development block is read.
 The latest block was used by prior feature work and is NOT an unbiased test.
 """
 import argparse
-import hashlib
 import json
 import time
 from datetime import date, timedelta
@@ -29,7 +28,7 @@ from m5_ensemble_weights import (
 from split_m5_data import FORECAST_LEAD, VALIDATION_DAYS
 from train_m5_models import (
     FEATURE_DIR, FITTED_PREDICTORS, FROZEN_FEATURES, OUTPUT, fit_model, load_fold,
-    predict, stocking_metrics,
+    predict, stocking_metrics, matches_feature_digest,
 )
 
 
@@ -165,15 +164,15 @@ def main():
     if output.exists():
         parser.error(f"Refusing to overwrite {output}")
 
-    # Normalize CRLF so a Windows checkout (core.autocrlf) hashes like the committed file.
-    frozen_bytes = FROZEN_FEATURES.read_bytes().replace(b"\r\n", b"\n")
+    # The shared provenance check accepts canonical and legacy raw checksums.
+    frozen_bytes = FROZEN_FEATURES.read_bytes()
     frozen = json.loads(frozen_bytes)
     manifest = json.loads((FEATURE_DIR / "manifest.json").read_text())
     phase7 = json.loads((OUTPUT / "validation_report.json").read_text())
     original = frozen["selected_features"]
     categorical = frozen["selected_categorical_features"]
     if (not frozen["frozen"] or frozen["forecast_lead_days"] != FORECAST_LEAD
-            or phase7["frozen_predictors_sha256"] != hashlib.sha256(frozen_bytes).hexdigest()
+            or not matches_feature_digest(frozen_bytes, phase7["frozen_predictors_sha256"])
             or set(original) & FITTED_PREDICTORS):
         raise ValueError("Expected the audited Phase 7 predictor list")
     parts = manifest["partitions"]

@@ -11892,5 +11892,11 @@
         }
       ]
     }
-  ]
+  ],
+  "stocking_cost": {
+    "underage_cost": 2.0,
+    "overage_cost": 1.0,
+    "normalizer": "total observed units sold",
+    "operational_rounding": "ceiling"
+  }
 }

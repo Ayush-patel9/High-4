@@ -37,6 +37,8 @@ LightGBM has the lowest WAPE in all three windows and pooled WAPE of 63.864%. Gr
 
 The forest improves pooled WAPE over the single tree from 73.696% to 70.202%. Its averaging is consistent with reduced single-tree variance, although these models also differ in depth and feature subsampling. Ridge and the forest are almost tied in pooled WAPE under these settings. AdaBoost has the highest pooled error at 75.990%. Its difficult-case weighting and squared-error weak trees may respond poorly to intermittent, spiky outcomes. That remains a hypothesis supported by the error pattern below. A separate ablation would be needed to establish the mechanism.
 
+The whole-unit forecast policy has pooled NSC 1.0733 for sampled LightGBM, 1.0609 for Ridge and 1.0903 for AdaBoost under the adopted costs. These are recalculated from the same saved forecasts using ceiling quantities. Their ranking differs from WAPE, reinforcing the need to select operational stock policies using cost.
+
 ## Prediction visualization and PCA
 
 The Benchmarks dashboard shows observed and predicted daily totals for every pipeline and window. The daily table retains the sum of individual-row absolute errors, which need not equal the absolute difference of daily totals. Inspect the November period for holiday-related changes, and contrast it with April and August. The dashboard's daily curves summarize time patterns, while cohort tables show where aggregate curves hide differences.

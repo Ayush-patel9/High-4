@@ -3,6 +3,7 @@
   const report = window.HIGH4_BENCHMARKS;
   const byId = (id) => document.getElementById(id);
   if (!report?.records?.length) return;
+  const unitCosts = report.stocking_cost;
   const labels = {
     ridge: "Ridge", pca_ridge: "PCA + Ridge", decision_tree: "Decision Tree",
     random_forest: "Random Forest", adaboost: "AdaBoost",
@@ -40,7 +41,7 @@
       return {
         model, rows: rows.reduce((n, r) => n + r.fold.validation_rows, 0),
         wape: actual ? sum("absolute_error") / actual : null,
-        nsc: actual ? (2 * sum("short_units") + sum("excess_units")) / actual : null,
+        nsc: actual ? (unitCosts.underage_cost * sum("short_units") + unitCosts.overage_cost * sum("excess_units")) / actual : null,
         bias: actual ? sum("signed_bias_units") / actual : null,
         integer_nsc: actual ? rows.reduce((total, r) =>
           total + r.metrics.integer_forecast_policy.cost, 0) / actual : null,

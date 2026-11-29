@@ -38,7 +38,7 @@ class AlgorithmBenchmarkTest(unittest.TestCase):
         self.assertTrue(matches_feature_digest(crlf, hashlib.sha256(crlf).hexdigest()))
         self.assertFalse(matches_feature_digest(lf + b"changed", feature_digest(lf)))
 
-    def test_all_required_models_fit_and_pca_uses_training_statistics(self):
+    def test_all_models_fit_and_pca_uses_training_statistics(self):
         rng = np.random.default_rng(42)
         x = pd.DataFrame(rng.normal(size=(160, 4)), columns=list("abcd"))
         x.loc[0, "a"] = np.nan
