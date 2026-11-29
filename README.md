@@ -118,9 +118,34 @@ Experiments are bounded to development data and leave the Phase 7 reference unch
 | Cross-store and holiday-aligned features | Best challenger pooled WAPE was 61.99% versus 62.23% for the reference across three earlier folds. Its 0.245 percentage-point gain fell just short of the required 0.25-point minimum. On the latest block it scored 64.73% WAPE and 1.0741 NSC, both slightly worse than the reference. | Keep the reference. See [`reports/m5_shared_history_tuning.json`](reports/m5_shared_history_tuning.json). |
 | Forest and seasonal-feature candidates | The reference was selected at 62.23% pooled WAPE. The best pooled challenger scored 62.32%; on the latest block the seasonal L1 candidate scored 65.01% versus 64.64% for the reference. | Keep the reference. See [`reports/m5_forest_tuning.json`](reports/m5_forest_tuning.json). |
 | Weighted ensembles (three rounds) | Out-of-fold, WAPE-optimal blend weights over LightGBM, XGBoost, forest and baseline members. Round 3 combines Phase 7-feature and extended-feature L1 models with volume-tiered weights. It scored 62.93% pooled WAPE across six earlier folds, including the 2014 holiday season, against 64.00% for the reference, and 63.41% on the latest block against 64.64%. Round 2's extended-feature blend won three non-holiday folds but lost on the holiday-season latest block (65.04%). | Round 3 passes the gate and is the proposed holdout candidate. See [`reports/m5_ensemble_results.md`](reports/m5_ensemble_results.md). |
+| Per-store LightGBM specialist | A six-fold holiday-aware specialist blend reached 63.59% pooled WAPE versus 64.00% for the pooled reference, improving each fold. On the latest block it scored 64.76% versus 64.64% for the reference, so it was not promoted; Round 3 remains better at 63.41%. | [Specialist experiment](reports/m5_store_specialist_experiment.md) |
 | Expanded seasonal-history experiment | Adds same-weekday summaries, robust/longer rolling summaries, product/store categories, recency weighting, and a Poisson challenger. It has a fixed earlier-fold selection protocol and a separate development-only comparison. | Experimental code only; see the [handoff](reports/m5_improvement_handoff.md). It does not automatically promote a model. |
 
 The latest development block has already informed earlier work. Repeated selection on development windows can overfit; final model decisions should be made before evaluating the reserved holdout.
+
+## Course rubric benchmark
+
+The project brief permits one to three datasets from AutoGluon FEV and requires the daily (`1D`) configuration. This project uses two: recommended `m5_1D` (California `FOODS_3`, four stores) and `favorita_stores_1D`. M5 retains the 823-product item/store stock-planning scope; Favorita provides a separate retail panel to check how the same approach transfers. The official FEV catalog lists both as daily configurations. The M5 feature-engineered scope has 4,548,856 dated rows; the Favorita development panel has 1,579 series. No target labels from either reserved holdout were materialized or scored.
+
+The rubric comparison implements PCA + Ridge, Decision Tree, Random Forest, AdaBoost, Gradient Boosting, Histogram Gradient Boosting, XGBoost, and LightGBM with L1 loss. Every estimator on both datasets uses the same 17 lag, rolling-demand, and calendar features, a fixed-seed 250,000-row training cap, the 14-day forecast lead, a 42-day validation window, and a reserved final 10% holdout. PCA is paired with Ridge because PCA alone is dimensionality reduction, not a predictor. The sample cap makes scikit-learn comparisons feasible; this suite is separate from the full-data M5 Phase 7 reference and Round 3 ensemble.
+
+Three rubric analyses are selected and run across all eight models on both datasets:
+
+- **Feature analysis:** remove the calendar, holiday, and SNAP feature group and compare WAPE.
+- **Efficiency:** record fit time, inference time, and serialized model size.
+- **Error analysis:** break validation errors down by store, training sales-volume tier, training zero-sales frequency, and date.
+
+The shared-protocol results and method are in [`reports/fev_multi_dataset_benchmark.md`](reports/fev_multi_dataset_benchmark.md). The separate M5-specific benchmark is in [`reports/m5_rubric_benchmark.md`](reports/m5_rubric_benchmark.md). The dashboard's Models view lets users switch datasets and inspect model scores and analyses. Reproduce them with:
+
+```sh
+python scripts/fetch_fev_favorita_1d.py
+python scripts/prepare_fev_daily_development.py --output-dir data/fev_daily_development_run
+python scripts/build_fev_daily_features.py --data-dir data/fev_daily_development_run
+python scripts/benchmark_fev_daily.py --data-dir data/fev_daily_development_run --output-dir models/m5_accuracy_improvement/rubric_multi_dataset_run
+python scripts/export_m5_rubric_dashboard.py --input-report models/m5_accuracy_improvement/rubric_multi_dataset_run/report.json
+```
+
+All partitions are development-only; the benchmark does not materialize or score either reserved holdout. The existing M5-specific full-data LightGBM reference and Round 3 candidate remain better on the M5 block than the intentionally shared cross-dataset feature pipeline.
 
 ## Dashboard
 
@@ -131,6 +156,7 @@ The static dashboard displays committed **development validation** results. It i
 - Daily error analysis with sorting and chart inspection.
 - A stock-policy view with a cost simulator for changing shortage and excess weights.
 - A Models view with WAPE, bias, and provisional NSC on the latest block, plus WAPE across six earlier folds. These aggregate ensemble results cover all four stores.
+- A course benchmark panel with an M5/Favorita selector, model-family comparisons, calendar ablation, efficiency, and validation errors by store, volume, sparsity, and date.
 - CSV exports for the selected view. The reference views use the active filters and the stock-policy export includes the active cost scenario.
 
 Run a local static server from the repository root:
@@ -294,6 +320,11 @@ policies and keeps the continuous q=y_hat comparator.
 | `scripts/audit_m5_data.py`, `build_m5_features.py` | Development data checks and leakage-safe feature construction |
 | `scripts/select_m5_features.py`, `freeze_m5_features.py` | Feature comparison and frozen Phase 7 predictor selection |
 | `scripts/train_m5_models.py` | Reference LightGBM training, baseline comparison, and stocking-policy calibration |
+| `scripts/benchmark_m5_rubric.py` | PCA, tree, boosting, efficiency, ablation, and error benchmark on development data |
+| `scripts/train_m5_rubric_winner.py` | Persist the selected course-benchmark model and verify its validation score |
+| `scripts/benchmark_fev_daily.py` | Shared-protocol course benchmark across M5 and Favorita `1D` |
+| `scripts/prepare_fev_daily_development.py` | Development-only chronological panels for M5 and Favorita |
+| `scripts/build_fev_daily_features.py` | Shared 14-day-safe lag, rolling, and calendar features |
 | `scripts/experiment_m5.py`, `tune_m5_shared_history.py`, `tune_m5_forests.py` | Development-only model experiments |
 | `scripts/ensemble_m5.py`, `ensemble_m5_extended.py`, `rescore_m5_blend.py` | Weighted ensemble experiments and out-of-sample rescoring of a frozen blend |
 | `scripts/m5_ensemble_weights.py`, `m5_extended_features.py` | WAPE-optimal blend weights and selection gate; extended 14-day-safe predictors |
