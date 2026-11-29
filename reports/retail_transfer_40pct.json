@@ -1,0 +1,191 @@
+{
+  "source_sha256": "67cb55451afdec909198a04a529f2d153db23e1dfcdee92d9423628ce5e4cf6b",
+  "sampling": "Lowest SHA256(id), nearest 40% of complete series",
+  "feature_columns": [
+    "sales_lag_14d",
+    "sales_lag_21d",
+    "sales_lag_28d",
+    "sales_lag_42d",
+    "sales_lag_56d",
+    "sales_mean_7d",
+    "sales_mean_28d",
+    "sales_mean_56d",
+    "sales_std_28d",
+    "sales_nonzero_rate_28d",
+    "sales_observed_days_28d",
+    "day_of_week",
+    "month",
+    "day_of_month",
+    "sales_lag_364d",
+    "sales_annual_mean_15d",
+    "day_of_year",
+    "iso_week_of_year",
+    "is_new_years_day",
+    "is_thanksgiving",
+    "is_christmas_day"
+  ],
+  "configuration": {
+    "name": "more_leaves",
+    "parameters": {
+      "objective": "regression_l1",
+      "num_leaves": 63,
+      "learning_rate": 0.08,
+      "min_data_in_leaf": 200,
+      "verbosity": -1,
+      "num_threads": 6,
+      "deterministic": true,
+      "force_col_wise": true,
+      "seed": 42
+    },
+    "rounds": 220
+  },
+  "forecast_lead_days": 14,
+  "retrained_on_new_dataset": true,
+  "covariates": "Sales history and calendar only; excludes contemporaneous oil, promotions and holidays",
+  "test_protocol": "Fixed fit; observed history updates through t-14. No test tuning.",
+  "results": {
+    "training": {
+      "start": "2013-01-01",
+      "end": "2017-01-03",
+      "excluded_rows": 0,
+      "in_sample": true,
+      "models": {
+        "lightgbm": {
+          "rows": 925248,
+          "actual_sales": 347195832.87460816,
+          "absolute_error": 61531245.01789062,
+          "wape": 0.1772234548682299,
+          "mae": 66.50243504216233,
+          "mean_sales": 375.24623979150255,
+          "zero_fraction": 0.2499373141038943
+        },
+        "moving_average": {
+          "rows": 925248,
+          "actual_sales": 347195832.87460816,
+          "absolute_error": 105633440.84345339,
+          "wape": 0.30424743283599126,
+          "mae": 114.16770513792345,
+          "mean_sales": 375.24623979150255,
+          "zero_fraction": 0.2499373141038943
+        },
+        "seasonal_naive": {
+          "rows": 925248,
+          "actual_sales": 347195832.87460816,
+          "absolute_error": 83247161.42175597,
+          "wape": 0.2397700477350521,
+          "mae": 89.97280882720737,
+          "mean_sales": 375.24623979150255,
+          "zero_fraction": 0.2499373141038943
+        },
+        "series_average": {
+          "rows": 925248,
+          "actual_sales": 347195832.87460816,
+          "absolute_error": 148392970.62639883,
+          "wape": 0.42740423869082506,
+          "mae": 160.38183343968194,
+          "mean_sales": 375.24623979150255,
+          "zero_fraction": 0.2499373141038943
+        }
+      }
+    },
+    "validation": {
+      "start": "2017-01-17",
+      "end": "2017-02-27",
+      "excluded_rows": 0,
+      "in_sample": false,
+      "models": {
+        "lightgbm": {
+          "rows": 26544,
+          "actual_sales": 13534517.639873981,
+          "absolute_error": 1945557.9269905363,
+          "wape": 0.14374785853163594,
+          "mae": 73.2955819390648,
+          "mean_sales": 509.8899050585436,
+          "zero_fraction": 0.08932338758288125
+        },
+        "moving_average": {
+          "rows": 26544,
+          "actual_sales": 13534517.639873981,
+          "absolute_error": 3637275.306092128,
+          "wape": 0.26874066759323345,
+          "mae": 137.02815348448343,
+          "mean_sales": 509.8899050585436,
+          "zero_fraction": 0.08932338758288125
+        },
+        "seasonal_naive": {
+          "rows": 26544,
+          "actual_sales": 13534517.639873981,
+          "absolute_error": 2447592.0116300583,
+          "wape": 0.18084072715079394,
+          "mae": 92.20886119763631,
+          "mean_sales": 509.8899050585436,
+          "zero_fraction": 0.08932338758288125
+        },
+        "series_average": {
+          "rows": 26544,
+          "actual_sales": 13534517.639873981,
+          "absolute_error": 4513349.949848585,
+          "wape": 0.3334695827320676,
+          "mae": 170.0327738791661,
+          "mean_sales": 509.8899050585436,
+          "zero_fraction": 0.08932338758288125
+        }
+      }
+    },
+    "test": {
+      "start": "2017-02-28",
+      "end": "2017-08-15",
+      "excluded_rows": 0,
+      "in_sample": false,
+      "models": {
+        "lightgbm": {
+          "rows": 106808,
+          "actual_sales": 55842724.98389304,
+          "absolute_error": 7996978.323048591,
+          "wape": 0.1432053741173124,
+          "mae": 74.87246576144662,
+          "mean_sales": 522.8327932729106,
+          "zero_fraction": 0.07448880233690361
+        },
+        "moving_average": {
+          "rows": 106808,
+          "actual_sales": 55842724.98389304,
+          "absolute_error": 13372438.28112616,
+          "wape": 0.2394660770043588,
+          "mae": 125.20071793429481,
+          "mean_sales": 522.8327932729106,
+          "zero_fraction": 0.07448880233690361
+        },
+        "seasonal_naive": {
+          "rows": 106808,
+          "actual_sales": 55842724.98389304,
+          "absolute_error": 10671359.262128592,
+          "wape": 0.19109667848778114,
+          "mae": 99.91161019894194,
+          "mean_sales": 522.8327932729106,
+          "zero_fraction": 0.07448880233690361
+        },
+        "series_average": {
+          "rows": 106808,
+          "actual_sales": 55842724.98389304,
+          "absolute_error": 19237392.096467927,
+          "wape": 0.3444923596048841,
+          "mae": 180.11190263339756,
+          "mean_sales": 522.8327932729106,
+          "zero_fraction": 0.07448880233690361
+        }
+      }
+    }
+  },
+  "source_series": 1579,
+  "selected_series": 632,
+  "selected_rows": 1066816,
+  "series_fraction": 0.40025332488917037,
+  "source_rows": 2665352,
+  "fit_through": "2017-01-03",
+  "validation_start": "2017-01-17",
+  "test_start": "2017-02-28",
+  "end": "2017-08-15",
+  "independent_saved_prediction_metrics_verified": true,
+  "fraction_of_daily_rows": 0.40025332488917037
+}
