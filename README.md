@@ -2,7 +2,7 @@
 
 High-4 is a forecasting and stock-planning project built on Walmart's M5 daily sales data. It predicts **observed unit sales for each product–store series 14 days ahead** and compares forecast-based stocking policies. The project focuses on leakage-safe validation, transparent cost assumptions, and reproducible comparisons with simple baselines.
 
-> **Current status:** the Phase 7 global LightGBM model is the reference model. It reached **64.64% WAPE** on the latest development validation block, compared with **74.60%** for the 28-day moving-average baseline. That block was also used during feature work, so this is not an independent test result. The final holdout has not been evaluated.
+> **Current status:** the unchanged Phase 7 LightGBM reference has now been evaluated on the holdout at the user's explicit request. WAPE is **59.94% training**, **64.64% validation**, and **60.06% test**. See the [fixed reference evaluation](reports/m5_reference_split_evaluation.md) for dates, provenance and limitations. The holdout is now known; later choices informed by it cannot claim an untouched test. The development moving-average baseline reached 74.60% WAPE.
 >
 > **Ensemble candidate:** a volume-tiered weighted ensemble reached **63.41% WAPE** on the same block and **62.93%** pooled out-of-fold WAPE across six earlier folds (reference: 64.00%), improving every fold. It is proposed for the one-time holdout evaluation; see [ensemble results](reports/m5_ensemble_results.md).
 
