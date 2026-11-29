@@ -399,7 +399,7 @@
       <td class="${model.bias < 0 ? "negative" : ""}">${signedPercent(model.bias)}</td>
       <td>${model.nsc.toFixed(4)}${model.nsc === bestNsc ? ' <span class="badge">Lowest NSC</span>' : ""}</td></tr>`).join("");
     const results = table("Latest-block comparison",
-      ["Model", "WAPE", "Change vs. ref.", "Bias", "Provisional NSC"], rows);
+      ["Model", "WAPE", "Change vs. ref.", "Bias", "NSC"], rows);
     return `<div class="grid model-grid">
       ${panel("Accuracy and stock cost", results + `<p class="panel-note">
         NSC uses forecast quantity, with costs of ${costs.short} per short unit and ${costs.excess} per excess unit.</p>`)}
@@ -504,7 +504,7 @@
       <th scope="row">${policies[key]}${nsc === best ? ' <span class="badge">Lowest NSC</span>' : ""}</th>
       <td>${quantity(fields.units)}</td><td>${quantity(fields.short)}</td><td>${quantity(fields.excess)}</td>
       <td><strong>${cost(nsc)}</strong></td></tr>`);
-    return table("Stocking policy comparison", ["Policy", "Stocked units", "Short units", "Excess units", "Provisional NSC"], rows.join(""));
+    return table("Stocking policy comparison", ["Policy", "Stocked units", "Short units", "Excess units", "NSC"], rows.join(""));
   }
 
   function renderPolicies(content, total) {
@@ -525,7 +525,7 @@
         <button class="button button-secondary" type="button" id="reset-cost">Reset costs</button>`)}
       </div>
       ${panel("Stocking policy comparison", `<div id="policy-results"></div>
-        <p class="panel-note">Provisional NSC divides weighted shortage and excess costs by units sold.</p>`)}
+        <p class="panel-note">NSC divides weighted shortage and excess costs by units sold.</p>`)}
       ${panel("Order quantities", `<p class="metric-definition">Safety margin adds ${data.margin} units to each forecast and rounds up. The quantile policy rounds up the ${percent(data.quantile)} quantile forecast.</p>`)}`;
     const refresh = () => {
       for (const key of Object.keys(scenario)) byId("weight-" + key).value = scenario[key].toFixed(2);
@@ -703,7 +703,7 @@
     const { latest, folds, pooled } = modelComparison;
     if (modelWindow === "latest") {
       downloadCsv([
-        ["start", "end", "model", "wape", "forecast_bias", "provisional_nsc"],
+        ["start", "end", "model", "wape", "forecast_bias", "nsc"],
         ...latest.models.map(({ name, wape, bias, nsc }) => [latest.start, latest.end, name, wape, bias, nsc]),
       ], "high-4-models-latest.csv");
     } else {

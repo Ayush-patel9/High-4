@@ -1,7 +1,6 @@
 """Compare conservative tree ensembles on the existing M5 development features."""
 
 import argparse
-import hashlib
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -17,7 +16,7 @@ from select_m5_features import EARLIER_FOLDS
 from split_m5_data import FORECAST_LEAD, VALIDATION_DAYS
 from train_m5_models import (
     FEATURE_DIR, FITTED_PREDICTORS, FROZEN_FEATURES, OUTPUT, PROJECT,
-    fit_model, load_fold, point_metrics, predict, stocking_metrics,
+    fit_model, load_fold, matches_feature_digest, point_metrics, predict, stocking_metrics,
 )
 
 
@@ -52,7 +51,7 @@ def load_project():
         or (set(columns) - allowed)
         or set(columns) & (FITTED_PREDICTORS | set(manifest["keys_and_target"]))
         or set(categories) - set(columns)
-        or hashlib.sha256(feature_bytes).hexdigest() != reference["frozen_predictors_sha256"]
+        or not matches_feature_digest(feature_bytes, reference["frozen_predictors_sha256"])
     ):
         raise ValueError("Expected the original frozen 14-day predictor list")
     recorded = reference["latest_development_validation"]

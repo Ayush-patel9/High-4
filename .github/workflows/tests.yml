@@ -16,6 +16,10 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/dashboard_benchmarks.test.cjs
   experiment:
     if: github.event_name == 'push' && github.ref == 'refs/heads/improvement/development-only-forecasting'
     needs: tests

@@ -13,6 +13,8 @@ import pandas as pd
 
 from build_m5_features import OUTPUT as FEATURE_DIR, SCALED_FEATURES
 from select_m5_features import EARLIER_FOLDS
+from m5_metrics import (DEFAULT_UNDERAGE_COST, DEFAULT_OVERAGE_COST, point_metrics,
+                        stocking_metrics, stock_quantity)
 from split_m5_data import DATA_DIR, FORECAST_LEAD, VALIDATION_DAYS
 
 
@@ -31,6 +33,16 @@ FITTED_PREDICTORS = {
     "item_code", "store_code", "item_target_mean", "store_target_mean",
     *(f"{name}_scaled" for name in SCALED_FEATURES),
 }
+
+
+def feature_digest(content):
+    """Canonicalize Git's Windows text line endings for cross-platform provenance."""
+    return hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def matches_feature_digest(content, expected):
+    # Accept legacy reports that recorded raw bytes before canonicalization.
+    return expected in (feature_digest(content), hashlib.sha256(content).hexdigest())
 
 
 def load_fold(db, columns, categorical, start, end):
@@ -93,24 +105,6 @@ def predict(model, validation, columns, rounds):
     return np.maximum(model.predict(validation[columns], num_iteration=rounds, num_threads=6), 0)
 
 
-def point_metrics(actual, predicted):
-    actual_units = int(actual.sum())
-    error = float(np.abs(actual - predicted).sum())
-    return {"absolute_error": error, "actual_units": actual_units, "wape": error / actual_units}
-
-
-def stocking_metrics(actual, quantity, underage_cost, overage_cost):
-    shortage = float(np.maximum(actual - quantity, 0).sum())
-    overstock = float(np.maximum(quantity - actual, 0).sum())
-    actual_units = int(actual.sum())
-    cost = underage_cost * shortage + overage_cost * overstock
-    return {
-        "understock_units": shortage, "overstock_units": overstock,
-        "stocked_units": float(quantity.sum()), "actual_units": actual_units,
-        "cost": cost, "nsc": cost / actual_units,
-    }
-
-
 def baseline_predictions(validation):
     series_average = validation["series_average"]
     return {
@@ -123,8 +117,8 @@ def baseline_predictions(validation):
 def main():
     parser = argparse.ArgumentParser(description="Tune and train direct M5 models on development data.")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT)
-    parser.add_argument("--underage-cost", type=float, default=2.0)
-    parser.add_argument("--overage-cost", type=float, default=1.0)
+    parser.add_argument("--underage-cost", type=float, default=DEFAULT_UNDERAGE_COST)
+    parser.add_argument("--overage-cost", type=float, default=DEFAULT_OVERAGE_COST)
     args = parser.parse_args()
     costs = (args.underage_cost, args.overage_cost)
     if not all(math.isfinite(cost) and cost > 0 for cost in costs) or not math.isfinite(sum(costs)):
@@ -196,7 +190,7 @@ def main():
         print(f"Selected {configuration} at {rounds} rounds. Calibrating stock policies.", flush=True)
 
         margins = {
-            margin: stocking_metrics(tuning_actual, np.ceil(tuning_point + margin), *costs)
+            margin: stocking_metrics(tuning_actual, stock_quantity(tuning_point, margin), *costs)
             for margin in MARGINS
         }
         margin = min(margins, key=lambda value: (margins[value]["nsc"], value))
@@ -206,19 +200,20 @@ def main():
             end = date.fromisoformat(fold["validation_end"])
             train, validation, _, _ = load_fold(db, columns, categorical, start, end)
             model = fit_model(train, columns, categorical, parameters, changes, rounds, alpha=alpha)
-            quantile_trials.append(np.ceil(predict(model, validation, columns, rounds)))
+            quantile_trials.append(stock_quantity(predict(model, validation, columns, rounds)))
             del train, validation
         tuning_stocking = {
             "q_equal_y_hat": stocking_metrics(tuning_actual, tuning_point, *costs),
             "safety_margin": margins[margin],
             "quantile": stocking_metrics(tuning_actual, np.concatenate(quantile_trials), *costs),
         }
-        chosen_policy = min(tuning_stocking, key=lambda policy: tuning_stocking[policy]["nsc"])
+        # Select a whole-unit operational policy; preserve q=y_hat as the required comparator.
+        chosen_policy = min(("safety_margin", "quantile"), key=lambda policy: tuning_stocking[policy]["nsc"])
         for (fold, fold_actual, predictions), quantile_quantity in zip(tuning_folds, quantile_trials, strict=True):
             fold_point = predictions[(configuration, rounds)]
             fold["policy_comparison"] = {
                 "q_equal_y_hat": stocking_metrics(fold_actual, fold_point, *costs),
-                "safety_margin": stocking_metrics(fold_actual, np.ceil(fold_point + margin), *costs),
+                "safety_margin": stocking_metrics(fold_actual, stock_quantity(fold_point, margin), *costs),
                 "quantile": stocking_metrics(fold_actual, quantile_quantity, *costs),
             }
 
@@ -238,7 +233,7 @@ def main():
         point = predict(point_model, validation, columns, rounds)
         quantile = predict(quantile_model, validation, columns, rounds)
         forecasts = {**baseline_predictions(validation), "lightgbm": point}
-        quantities = {"q_equal_y_hat": point, "safety_margin": np.ceil(point + margin), "quantile": np.ceil(quantile)}
+        quantities = {"q_equal_y_hat": point, "safety_margin": stock_quantity(point, margin), "quantile": stock_quantity(quantile)}
         comparisons = {
             name: {**point_metrics(actual, forecast), "q_equal_y_hat": stocking_metrics(actual, forecast, *costs)}
             for name, forecast in forecasts.items()
@@ -260,7 +255,7 @@ def main():
         report = {
             "forecast_lead_days": FORECAST_LEAD,
             "strategy": "One global direct 14-day model with an as-of feature row for each forecast date.",
-            "frozen_predictors_sha256": hashlib.sha256(feature_bytes).hexdigest(),
+            "frozen_predictors_sha256": feature_digest(feature_bytes),
             "predictors": columns,
             "categorical_values": categories,
             "tuning_folds": [fold for fold, _, _ in tuning_folds],
@@ -271,14 +266,14 @@ def main():
             ],
             "point_configuration": {"name": configuration, "parameters": {**parameters, **changes}, "rounds": rounds},
             "stocking_cost": {
-                "status": "Provisional validation assumption. The brief does not specify weights or normalization.",
+                "status": "Project convention: linear shortage/excess cost normalized by observed sales.",
                 "underage_cost": costs[0], "overage_cost": costs[1],
                 "normalizer": "total observed units sold",
                 "formula": "(underage_cost * total short units + overage_cost * total excess units) / total observed units sold",
             },
             "policy_tuning": {
                 "margin_candidates": [{"margin": value, **metrics} for value, metrics in margins.items()],
-                "selected_margin": margin, "quantile_alpha": alpha, "quantity_rounding": "ceiling for derived policies",
+                "selected_margin": margin, "quantile_alpha": alpha, "quantity_rounding": "ceiling for operational policies; q_equal_y_hat stays continuous",
                 "policy": chosen_policy, "pooled_costs": tuning_stocking,
             },
             "latest_development_validation": {

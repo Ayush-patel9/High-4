@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Algorithm benchmarks | High-4</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="benchmarks.css">
+  <script defer src="benchmark-data.js"></script>
+  <script defer src="benchmarks.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="index.html#overview">High-4</a>
+    <nav class="navigation" aria-label="Dashboard">
+      <a href="index.html#overview">Overview</a><a href="index.html#errors">Errors</a>
+      <a href="index.html#policies">Stock policies</a><a href="index.html#models">Models</a>
+      <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+    </nav>
+  </div></header>
+  <main id="content" class="workspace">
+    <div class="page-heading"><div>
+      <p class="eyebrow">Development validation</p><h1>Algorithm benchmarks</h1>
+      <p class="page-context">Eight fixed pipelines on the same training sample and validation rows.</p>
+    </div><button id="download" class="button button-primary" disabled>Export CSV</button></div>
+    <p id="missing" class="panel message">Benchmark results are loading. If this message persists, regenerate benchmark-data.js using the exporter.</p>
+    <div id="results" hidden>
+      <div class="filters">
+        <div class="filter"><label for="window">Validation window</label><select id="window"></select></div>
+        <div class="filter"><label for="metric">Rank by</label><select id="metric">
+          <option value="wape">WAPE</option><option value="nsc">NSC</option>
+          <option value="fit_seconds">Training time</option><option value="predict_seconds">Inference time</option>
+          <option value="model_bytes">Model size</option>
+        </select></div>
+      </div>
+      <p id="protocol" class="panel-note"></p>
+      <section class="panel"><div class="panel-heading"><h2>Accuracy and efficiency</h2></div>
+        <div id="ranking" class="rankings" aria-label="Model rankings"></div>
+        <div id="metrics" class="table-wrap"></div>
+        <p class="panel-note">Timing includes preprocessing. Inference is the median of three runs on each full validation block. Size includes the fitted pipeline. Numeric calendar inputs and sampled training make this a separate comparison from the full-data reference and ensembles.</p>
+      </section>
+      <div class="filters analysis-controls">
+        <div class="filter"><label for="model">Inspect model</label><select id="model"></select></div>
+        <div class="filter"><label for="cohort">Error grouping</label><select id="cohort">
+          <option value="store_id">Store</option><option value="volume">Series volume</option>
+          <option value="zero_frequency">Zero-sales frequency</option>
+        </select></div>
+      </div>
+      <div class="grid">
+        <section class="panel"><div class="panel-heading"><h2>Observed sales and predictions</h2></div>
+          <canvas id="prediction-chart" role="img" aria-label="Daily observed and predicted sales"></canvas>
+          <p id="chart-readout" class="panel-note" aria-live="polite"></p>
+          <p class="panel-note"><span class="actual-key">Observed</span> · <span class="predicted-key">Predicted</span>. Hover or focus the chart and use arrow keys to inspect dates.</p>
+          <details><summary>Daily values</summary><div id="daily-table" class="table-wrap"></div></details>
+          <details><summary>Forecast calibration bins</summary><div id="calibration-table" class="table-wrap"></div>
+            <p class="panel-note">Each window is divided into ten equally sized groups ranked by forecast. Bin averages summarize calibration and can hide variation within a bin.</p>
+          </details>
+        </section>
+        <section class="panel"><div class="panel-heading"><h2>Errors by group</h2></div>
+          <div id="groups" class="table-wrap"></div>
+          <p class="panel-note">Negative bias means underprediction. Error share identifies each group’s contribution to this model’s absolute error. Cohorts use history through the first forecast cutoff. Volume is mean sales per series, and zero frequency uses observed days.</p>
+        </section>
+      </div>
+      <section class="panel"><div class="panel-heading"><h2>PCA and the matched linear baseline</h2></div>
+        <p id="pca-result"></p>
+        <p class="panel-note">Both pipelines use the same training sample, median imputation, scaling and Ridge setting. PCA retains at least 95% of training predictor variance. Explained variance describes predictors and does not measure forecasting accuracy.</p>
+      </section>
+      <details class="panel"><summary>Method and limitations</summary><ul id="limitations"></ul>
+        <p>NSC assumes shortage cost 2 and excess cost 1, divided by observed sales. These are the project cost defaults. The benchmark compares continuous forecast quantities and separately reports rounded whole-unit stocking costs. All dates precede the reserved final holdout.</p>
+      </details>
+    </div>
+  </main>
+</body>
+</html>
