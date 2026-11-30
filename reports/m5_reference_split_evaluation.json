@@ -1,0 +1,55 @@
+{
+  "model": "unchanged Phase 7 reference LightGBM",
+  "retrained": false,
+  "model_sha256_lf": "0e37766313ccdaa34ee419ae8271445644b38306f0ce5f2d110a3ff1c46cd067",
+  "source_url": "https://huggingface.co/datasets/autogluon/fev_datasets/resolve/c1ac4ab07c90fed2da7c54d320ee9ded72a74dfe/m5/1D/train-00000-of-00001.parquet",
+  "source_sha256_verified": "69fc4c0eba0003780a2ccb64bcf9b1b93764c36ae6853901c98dd5dd6b984599",
+  "fit_through": "2015-11-14",
+  "forecast_lead_days": 14,
+  "test_start": "2016-01-09",
+  "test_end": "2016-06-19",
+  "policy": "Point forecast only. No tuning or model selection from test results.",
+  "test_protocol": "Fixed saved model; rolling observed history available through t-14, including earlier test observations.",
+  "splits": {
+    "training": {
+      "absolute_error": 6449533.9975984,
+      "actual_units": 10759129,
+      "wape": 0.5994475944659089,
+      "start": "2012-01-01",
+      "end": "2015-11-14",
+      "zero_sales_fraction": 0.44816927080886565,
+      "mean_sales": 2.808007802509038,
+      "in_sample": true,
+      "rows": 3831588,
+      "mae": 1.6832535224555458
+    },
+    "validation": {
+      "absolute_error": 173141.66743236556,
+      "actual_units": 267839,
+      "wape": 0.6464393439057253,
+      "start": "2015-11-28",
+      "end": "2016-01-08",
+      "zero_sales_fraction": 0.5186159039216538,
+      "mean_sales": 1.9401031480435191,
+      "in_sample": false,
+      "rows": 138054,
+      "mae": 1.2541590061306849
+    },
+    "test": {
+      "absolute_error": 795742.147704801,
+      "actual_units": 1324964,
+      "wape": 0.6005764290235818,
+      "start": "2016-01-09",
+      "end": "2016-06-19",
+      "zero_sales_fraction": 0.4235349891093563,
+      "mean_sales": 2.472958167609527,
+      "in_sample": false,
+      "rows": 535781,
+      "mae": 1.48520038542763
+    }
+  },
+  "excluded_test_rows": 702,
+  "excluded_test_series": 5,
+  "evaluation_date": "2026-11-29",
+  "status": "Completed at user request. Holdout has now been opened and scored for the fixed reference model."
+}
