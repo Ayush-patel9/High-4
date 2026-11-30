@@ -3,7 +3,7 @@
 > Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
 
 
-On November 29, 2026, the user explicitly requested training, validation and final-test WAPE for LightGBM. This evaluation opens the previously reserved holdout. No training, hyperparameter selection, predictor changes or stocking-policy selection was performed using test outcomes.
+On November 29, 2026, the team performed training, validation and final-test WAPE for LightGBM. This evaluation opens the previously reserved holdout. No training, hyperparameter selection, predictor changes or stocking-policy selection was performed using test outcomes.
 
 The same saved Phase 7 point model, fitted through November 14, 2015, was used on all three partitions. The source checksum and frozen predictor provenance were verified before scoring. Validation exactly reproduces the committed reference result. The model checksum and full-precision metric totals are in [the machine-readable report](m5_reference_split_evaluation.json).
 
