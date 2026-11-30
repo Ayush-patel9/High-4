@@ -1,10 +1,16 @@
 """Stage the dashboard, forecast runtime and public report for Vercel."""
 
 import argparse
+import hashlib
+import io
 import json
 import re
 import shutil
+import subprocess
+import tarfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from build_submission import ROOT, render_pdf
@@ -13,6 +19,9 @@ from build_submission import ROOT, render_pdf
 REPO_BLOB = "https://github.com/Ayush-patel9/High-4/blob/main/"
 RUNTIME_SCRIPTS = ("live_forecast.py", "m5_feature_sql.py", "m5_metrics.py", "split_m5_data.py")
 DATASETS = ("m5", "favorita")
+OPENMP_URL = "https://deb.debian.org/debian/pool/main/g/gcc-12/libgomp1_12.2.0-14%2Bdeb12u1_amd64.deb"
+OPENMP_SHA256 = "48fec46bda7f5b1638b9e959889bfbc20491247d402d120bb152687eb48143d7"
+OPENMP_MEMBER = "./usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0"
 
 
 def public_report(destination):
@@ -51,6 +60,29 @@ def stage_dashboard(public):
         shutil.copyfile(source, figures / source.name)
 
 
+def stage_openmp(target):
+    """Bundle the Linux OpenMP dependency absent from the Vercel runtime."""
+    with urlopen(OPENMP_URL, timeout=20) as response:
+        package = response.read(128 * 1024)
+    if hashlib.sha256(package).hexdigest() != OPENMP_SHA256:
+        raise ValueError("The Debian OpenMP package does not match its published checksum.")
+    with TemporaryDirectory() as work:
+        deb = Path(work) / "libgomp.deb"
+        deb.write_bytes(package)
+        archive = subprocess.run(["ar", "-p", str(deb), "data.tar.xz"], check=True, capture_output=True).stdout
+    runtime = target / "runtime"
+    runtime.mkdir()
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:xz") as tar:
+        member = tar.getmember(OPENMP_MEMBER)
+        if not member.isfile():
+            raise ValueError("Expected a regular library file in the Debian package.")
+        with tar.extractfile(member) as library:
+            (runtime / "libgomp.so.1").write_bytes(library.read())
+    (runtime / "source.txt").write_text(
+        OPENMP_URL + "\nhttps://packages.debian.org/source/bookworm/gcc-12\n", encoding="utf-8",
+    )
+
+
 def stage_runtime(target):
     models = target / "models/final"
     models.mkdir(parents=True)
@@ -85,6 +117,7 @@ def package(target):
     shutil.copytree(template, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     stage_dashboard(target / "public")
     stage_runtime(target)
+    stage_openmp(target)
 
 
 def main():

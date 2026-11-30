@@ -1,14 +1,19 @@
 """Vercel HTTP entry point for the High-4 forecast service."""
 
+import ctypes
 import json
 import logging
+import platform
 import sys
 from functools import lru_cache
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+if sys.platform == "linux" and platform.machine() == "x86_64":
+    ctypes.CDLL(str(ROOT / "runtime/libgomp.so.1"), mode=ctypes.RTLD_GLOBAL)
 from live_forecast import ForecastInputError, ForecastService, MAX_REQUEST_BYTES
 
 

@@ -4,7 +4,7 @@ High-4 forecasts the units a store will sell on a given day and estimates how mu
 
 **PID 3 · Team High-4**
 
-[Submission PDF](reports/3_High-4.pdf) · [Full report](reports/final_report.md) · [Figure gallery](reports/figures/README.md) · [Live forecast setup](#run-a-live-forecast) · [Vercel deployment](docs/deploy-vercel.md)
+[Hosted dashboard](https://high4-vercel.vercel.app/) · [Submission PDF](reports/3_High-4.pdf) · [Full report](reports/final_report.md) · [Figure gallery](reports/figures/README.md) · [Live forecast setup](#run-a-live-forecast) · [Vercel deployment](docs/deploy-vercel.md)
 
 ## Results at a glance
 
