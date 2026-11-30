@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import duckdb
 
 from m5_feature_sql import EXTRA_CALENDAR, build_feature_table, historical
-from split_m5_data import DATA_DIR, DEVELOPMENT_FILES, FORECAST_LEAD, MANIFEST, VALID_SALES
+from split_m5_data import DATA_DIR, FORECAST_LEAD, SPLIT_DIR, TRAIN_FILE, VALIDATION_FILE, VALID_SALES
 
 
 OUTPUT = DATA_DIR / "features"
@@ -132,11 +132,15 @@ def verify_partition(db, file, start, end, expected_rows, fit_through):
 def main():
     parser = argparse.ArgumentParser(description="Build 14-day-safe M5 development features.")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT)
-    output = parser.parse_args().output_dir.resolve()
+    parser.add_argument("--split-dir", type=Path, default=SPLIT_DIR,
+                        help="Directory containing manifest.json and development partitions.")
+    args = parser.parse_args()
+    output = args.output_dir.resolve()
+    split_dir = args.split_dir.resolve()
     if output.exists():
         parser.error(f"Output directory already exists: {output}")
 
-    split = json.loads(MANIFEST.read_text())
+    split = json.loads((split_dir / "manifest.json").read_text(encoding="utf-8"))
     development = split["development"]
     fit_through = date.fromisoformat(split["first_validation_cutoff"])
     train_start = date.fromisoformat(development["train"]["start_date"])
@@ -155,7 +159,7 @@ def main():
     ) as db:
         staged = Path(temp_dir) / "features"
         staged.mkdir()
-        db.read_parquet(DEVELOPMENT_FILES).project(
+        db.read_parquet([str(split_dir / file) for file in (TRAIN_FILE, VALIDATION_FILE)]).project(
             f"""series_id, item_id, store_id, date, snap_CA,
                 CASE WHEN {VALID_SALES} THEN units_sold END AS units_sold"""
         ).create_view("development")

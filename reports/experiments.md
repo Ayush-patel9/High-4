@@ -5,6 +5,7 @@ The authoritative common two-dataset results are in [final_report.md](final_repo
 | Experiment | Scope and purpose | Evidence |
 | --- | --- | --- |
 | M5 data/cleaning audit | Source schema, valid zeros, spikes, missingness and eligibility | [Audit](m5_data_audit.md), [cleaning totals](m5_cleaning_audit.json) |
+| M5 repetition audit | Development validation only. Measures 14-day repeats, missed peaks and baseline error. | [Analysis and figure](m5_repetition.md), [aggregate results](m5_repetition_audit.json) |
 | M5 feature selection | Calendar-safe lags, shifted rolling history, feature subsets and frozen 21 predictors | [Frozen selection](m5_final_feature_selection.json) |
 | M5 reference and stocking | Full-training L1 reference, quantile model, margins and earlier-origin policy calibration | [Validation diagnostics](m5_validation_diagnostics.md), [accuracy analysis](forecast_accuracy_analysis.md) |
 | M5 three-origin benchmark | Eight pipelines including Ridge and PCA + Ridge; 50,000 fit rows per origin; development only | [Results](m5_benchmark_results.md) |

@@ -101,7 +101,9 @@ def render_pdf(markdown, destination):
         elif line.startswith("#"):
             count = len(line) - len(line.lstrip("#"))
             heading = line.lstrip("#").strip()
-            if heading.startswith(("Archive.", "Why the error stayed high")):
+            new_page = heading.startswith(("Archive.", "Why the error stayed high", "Appendix A."))
+            new_page = new_page or heading in {"M5 - test", "FAVORITA - validation", "FAVORITA - test"}
+            if new_page:
                 story.append(PageBreak())
             story.append(Paragraph(fmt(heading), styles[f"Heading{min(count, 3)}"]))
         elif line.startswith("- "):
@@ -122,10 +124,33 @@ def render_pdf(markdown, destination):
     ).build(story, onFirstPage=footer, onLaterPages=footer)
 
 
-def systematic_appendix(report,figdir):
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
+def appendix_figure_notes(role, models, keys):
+    """Describe the peak shown in one four-model group of daily curves."""
+    daily = models[keys[0]]["splits"][role]["analysis"]["date"]
+    peak_index = max(range(len(daily)), key=lambda index: daily[index]["actual_units"])
+    peak = daily[peak_index]
+    level = peak["actual_units"]
+    predictions = {
+        key: models[key]["splits"][role]["analysis"]["date"][peak_index]["predicted_sales"]
+        for key in keys
+    }
+    nearest = min(predictions, key=lambda key: abs(predictions[key] - level))
+    below = sum(value < level for value in predictions.values())
+    return (
+        f"Plotting these models on the same dates shows how they respond to daily peaks. "
+        f"On {peak['group']}, the highest recorded day in this {role} window, "
+        f"{below} of the {len(keys)} models forecast less than the {level:,.0f} units recorded. "
+        f"{LABELS[nearest]} was closest on that day at {predictions[nearest]:,.0f} units. "
+        "This is a comparison of daily totals. The tables score errors on individual sales rows."
+    )
+
+
+def systematic_appendix(report, figdir, *, redraw_figures):
+    if redraw_figures:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    figure_number = 0
     text='\n## Appendix A. Complete per-model prediction, calibration and error analysis\n\n'
     text+='All eight final model families appear for both datasets and both scored partitions. Store and sparsity tables show row-level WAPE, not the error of aggregated forecasts. Cohorts come from fitting history. Abbreviations: PCA = PCA + Ridge; DT = Decision Tree; RF = Random Forest; ADA = AdaBoost; GB = Gradient Boosting; HGB = Histogram Gradient Boosting; XGB = XGBoost; LGB = LightGBM L1. Calibration bins are equal-count forecast ranks; comparisons of their means are descriptive, not a fitted recalibration.\n\n'
     abbreviations=['PCA','DT','RF','ADA','GB','HGB','XGB','LGB']
@@ -134,16 +159,29 @@ def systematic_appendix(report,figdir):
         keys=list(d['models'])
         for role in ['validation','test']:
             text+=f'### {name.upper()} - {role}\n\n'
-            for batch in range(0,8,4):
-                fig,axes=plt.subplots(2,2,figsize=(9,5.8))
-                for ax,key in zip(axes.flat,keys[batch:batch+4]):
-                    daily=d['models'][key]['splits'][role]['analysis']['date']
-                    ax.plot([r['actual_units'] for r in daily],label='Actual',color='#234e39',linewidth=1)
-                    ax.plot([r['predicted_sales'] for r in daily],label='Forecast',color='#a65035',linewidth=1)
-                    ax.set_title(LABELS[key],fontsize=9);ax.set_xlabel('Day index in partition',fontsize=8);ax.set_ylabel('Daily sales total',fontsize=8);ax.tick_params(labelsize=7);ax.legend(fontsize=6)
-                fig.suptitle(f'{name.upper()} {role}: every-model daily prediction comparison')
-                fig.tight_layout();filename=f'{name}_{role}_all_models_{batch//4+1}.png';fig.savefig(figdir/filename);plt.close(fig)
-                text+=f'![{name} {role} daily predictions](figures/{filename})\n\n'
+            for batch in range(0, len(keys), 4):
+                shown = keys[batch:batch + 4]
+                filename = f"{name}_{role}_all_models_{batch // 4 + 1}.png"
+                if redraw_figures:
+                    fig, axes = plt.subplots(2, 2, figsize=(9, 5.8))
+                    for ax, key in zip(axes.flat, shown, strict=True):
+                        daily = d["models"][key]["splits"][role]["analysis"]["date"]
+                        ax.plot([r["actual_units"] for r in daily], label="Actual", color="#234e39", linewidth=1)
+                        ax.plot([r["predicted_sales"] for r in daily], label="Forecast", color="#a65035", linewidth=1)
+                        ax.set_title(LABELS[key], fontsize=9)
+                        ax.set_xlabel("Day index in partition", fontsize=8)
+                        ax.set_ylabel("Daily sales total", fontsize=8)
+                        ax.tick_params(labelsize=7)
+                        ax.legend(fontsize=6)
+                    fig.suptitle(f"{name.upper()} {role}: every-model daily prediction comparison")
+                    fig.tight_layout()
+                    fig.savefig(figdir / filename)
+                    plt.close(fig)
+                figure_number += 1
+                panel = "Walmart M5" if name == "m5" else "Favorita"
+                caption = appendix_figure_notes(role, d["models"], shown)
+                text += f"![{panel} {role} daily predictions](figures/{filename})\n\n"
+                text += f"**Figure A{figure_number}. {panel} {role}, group {batch // 4 + 1}.** {caption}\n\n"
             text+='#### Calibration by model and forecast decile\n\n'
             text+=table(['Model','Bin','Rows','Mean observed','Mean forecast'],[
                 [LABELS[key],r['group'],f"{r['rows']:,}",f"{r['actual_mean']:.3f}",f"{r['forecast_mean']:.3f}"]
@@ -159,12 +197,26 @@ def systematic_appendix(report,figdir):
                         row.append(percent(match['wape']))
                     rows.append(row)
                 text+=table(['Group','Observed sales',*abbreviations],rows)
-            text+='#### Per-model interpretation\n\n'
+            text += "#### Where each model has difficulty\n\n"
+            rows = []
             for key in keys:
-                s=d['models'][key]['splits'][role]
-                low=next(r for r in s['analysis']['volume'] if r['group']=='low')
-                worst=max(s['analysis']['store_id'],key=lambda r:r['wape'] if r['wape'] is not None else -1)
-                text+=f"{LABELS[key]}: aggregate bias is {s['bias']:+.2%}; low-volume WAPE is {percent(low['wape'])}, contributing {low['absolute_error']/s['absolute_error']:.2%} of total absolute error. Highest store WAPE is {percent(worst['wape'])} at {worst['group']}, contributing {worst['absolute_error']/s['absolute_error']:.2%} of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.\n\n"
+                scores = d["models"][key]["splits"][role]
+                low = next(row for row in scores["analysis"]["volume"] if row["group"] == "low")
+                worst = max(scores["analysis"]["store_id"], key=lambda row: row["wape"] if row["wape"] is not None else -1)
+                total_error = scores["absolute_error"]
+                rows.append([
+                    LABELS[key], f"{scores['bias']:+.2%}", percent(low["wape"]),
+                    percent(low["absolute_error"] / total_error if total_error else None),
+                    f"{worst['group']} ({percent(worst['wape'])})",
+                    percent(worst["absolute_error"] / total_error if total_error else None),
+                ])
+            text += table(["Model", "Overall bias", "Low-volume WAPE", "Low-volume error share",
+                           "Highest-WAPE store", "Store error share"], rows)
+            text += (
+                "The percentage of all error helps put high group WAPE in context. "
+                "A group with few sales can have high WAPE and still contribute little to the total miss. "
+                "The calibration table shows which forecast ranges are systematically high or low.\n\n"
+            )
     return text
 
 
@@ -295,14 +347,28 @@ def write_report(report, *, redraw_figures=False):
         else:
             low=next(r for r in d['models']['adaboost']['splits']['test']['analysis']['volume'] if r['group']=='low')
             text+=f"Seasonal naive outperforms AdaBoost and Gradient Boosting on test WAPE and also beats XGBoost on continuous NSC. Its validation WAPE also beats XGBoost. Favorita AdaBoost's low-volume test WAPE is {low['wape']:.2%}: absolute error {low['absolute_error']:,.2f} divided by actual sales {low['actual_units']:,.2f}. Mean forecast is {low['predicted_sales']/low['rows']:.2f}, versus mean observed sales {low['mean_sales']:.2f}; bias is {low['bias']:+.2%}. Thus this is substantial overforecasting amplified by a small denominator, not merely an innocuous percentage artifact. This group contributes {low['absolute_error']/d['models']['adaboost']['splits']['test']['absolute_error']:.2%} of AdaBoost's total error. A shared weak-learner/reweighting recipe can struggle across highly heterogeneous target scales, but this run does not isolate a causal mechanism.\n\n"
-    text += notes["end_matter"] + "\n"
+    audit = json.loads((ROOT / "reports/m5_repetition_audit.json").read_text(encoding="utf-8"))
+    if redraw_figures:
+        from audit_m5_repetition import plot
+        plot(audit, figdir / "m5_repetition.png")
+    buckets = {bucket["bucket"]: bucket for bucket in audit["actual_sales_buckets"]}
+    peak = buckets["ten_plus"]
+    text += notes["repeat_audit"].format(
+        rows=audit["rows"], **audit["repetition"],
+        peak_rows=peak["row_share"], peak_error=peak["share_of_error"],
+        peak_shortage=peak["short_units"] / peak["absolute_error"],
+        zero_error=buckets["zero"]["share_of_error"], zero_rows=audit["zero_sales_share"],
+        repeat_wape=audit["repeat_wape"], moving_average_wape=audit["moving_average_wape"],
+        reference_wape=audit["reference"]["wape"], mae=audit["reference"]["mae"],
+        mean_sales=audit["mean_sales"], underforecast=-audit["reference"]["bias_ratio"],
+    ) + "\n\n"
     text+='\n### Objective functions, underforecasting and inventory cost\n\n'
     m5=report['datasets']['m5']['models']['lightgbm_l1']['splits']['test']
     text+=f"M5 LightGBM's total forecast bias is {m5['bias']:+.2%}, consistent with daily curves sitting substantially below observed totals. Shortage is {m5['shortage']:,.2f} versus excess {m5['excess']:,.2f}. LightGBM, XGBoost and Histogram Gradient Boosting minimize absolute-error objectives here, which target a conditional median in the ideal population setting. On skewed, zero-heavy demand a median can be below the mean, so good absolute-error accuracy can coexist with net underforecasting. This objective-based explanation is consistent with the evidence, not a controlled causal comparison.\n\n"
     text+='Decision Tree and Random Forest use squared-error criteria and mean-valued leaves; conventional Gradient Boosting uses Huber loss, whose solution balances quadratic and linear residual penalties. AdaBoost.R2 uses its configured linear loss in example reweighting and a weighted-median ensemble prediction; it is not equivalent to fitting the same global L1 objective as LightGBM. PCA + Ridge fits penalized squared error. Architectures, regularization, sampling and capacity also differ, so loss alone cannot explain every ranking. Random Forest has lower continuous NSC than the WAPE-leading LightGBM on both final test panels under the chosen 2:1 costs.\n\n'
     text+='The one-period newsvendor optimum under those weights is the conditional 2/3 demand quantile. None of the final common-recipe point models explicitly trains to that quantile; nearest rounding does not make an L1 point model cost-optimal. The earlier reference-only quantile calibration is a separate development experiment. Consequently the final stock results benchmark fixed decisions and do not establish optimal stocking cost.\n\n'
-    text+='### Baseline definitions\n\nSeasonal naive predicts observed sales at t-14, preserving weekday and satisfying the lead-time rule. Moving average uses the observed sales mean over t-41 through t-14 inclusive, a 28-calendar-day window. Missing lag/mean values fall back to the series mean fitted using labels through the fixed training cutoff. The per-series-average baseline always uses that fitted mean. No validation or test outcomes enter those fitted means; permitted earlier observations can update rolling features after passing t-14.\n\n'
-    text+=systematic_appendix(report,figdir)
+    text += notes["end_matter"] + "\n"
+    text += systematic_appendix(report, figdir, redraw_figures=redraw_figures)
     text = text.rstrip() + "\n"
     (ROOT / "reports" / "final_report.md").write_text(text, encoding="utf-8")
     render_pdf(text, ROOT / "reports" / "3_High-4.pdf")

@@ -16,14 +16,25 @@
 <!-- favorita_predictions -->
 **Figure 6. Favorita daily totals for the validation-leading model.** The line chart shows whether the model follows the scale of daily sales and where peaks escape it. On the largest observed test day, April 1, 2017, actual sales were about 562,706 family sales units and LightGBM forecast about 438,521. Across test, the net bias was only -1.71%, so a small overall bias can still hide a large shortfall on a peak day.
 
+<!-- repeat_audit -->
+## 12. Why M5 forecasts miss
+
+We checked the suggestion that the same product at the same store often repeats its sales. The check covers {rows:,} development validation rows and uses the closest same weekday available when the forecast is made, 14 days before the target. A positive sale on that earlier day was followed by a positive sale on {positive_after_positive:.1%} of rows, compared with {positive_after_zero:.1%} after a zero. This is useful evidence about whether anything will sell. The exact unit count repeated on {exact_repeat_share:.1%} of all rows, and {zero_share_of_exact_matches:.1%} of those matches were two zero-sales days. Among target days with a sale, only {exact_repeat_on_positive_days:.1%} sold exactly the earlier quantity.
+
+![Probability of a positive sale by lag-14 sales and the share of errors by actual units](figures/m5_repetition.png)
+
+**Figure 7. Recurrence and error concentration on M5 validation.** The left panel shows why two-week-old sales are worth including as an input. The right panel shows where that signal leaves room for error. Days with at least ten units sold made up {peak_rows:.1%} of rows but accounted for {peak_error:.1%} of the reference model's absolute error. About {peak_shortage:.1%} of the error in this group came from forecasts below actual sales. Conversely, zero-sales days accounted for {zero_error:.1%} of error despite covering {zero_rows:.1%} of rows. Focusing only on zero sales would miss most of the error.
+
+Simply copying sales from 14 days earlier scored {repeat_wape:.2%} WAPE. Averaging the most recent 28 available days reduced it to {moving_average_wape:.2%}, and the frozen full-training LightGBM reference reduced it to {reference_wape:.2%}. Its average miss was {mae:.2f} units per row against average sales of {mean_sales:.2f}. Smoothing helped with noisy daily counts, and combining several windows with calendar inputs improved on smoothing alone. The model still underforecast total units by {underforecast:.1%}. We can measure that shortfall, including its concentration on busy days. Without verified stock or promotion plans, we cannot tell which spikes came from promotions, stock availability or other events. [Repetition audit and reproduction steps](https://github.com/Ayush-patel9/High-4/blob/main/reports/m5_repetition.md)
+
 <!-- end_matter -->
-## 12. Conclusion
+## 13. Conclusion
 
 The 14-day history contains useful forecasting signal in both retail panels. Under the common recipe, LightGBM led the eight models on validation WAPE. Its reported M5 test WAPE was 60.38%, versus 65.14% for the 28-day moving average. On Favorita it scored 14.81%, versus 19.11% for seasonal naive, the stronger simple baseline there. These comparisons improve on the baselines within each dataset. The sales targets differ in granularity, so the two percentages answer different questions.
 
 The forecast and the stock decision should be assessed separately. On M5, Random Forest's continuous NSC of 0.9646 beat LightGBM's 1.0248 despite higher WAPE. On Favorita the same comparison was 0.2197 versus 0.2306. The doubled shortage cost favors a different balance of errors. Our whole-unit policy for M5 tests a fixed rounding rule and keeps the continuous comparator visible. A retailer would first confirm the cost weights and evaluate any tuned policy on a new future window.
 
-The final results are reproducible comparisons on known periods. The main remaining evaluation gap is a genuinely untouched future window for both datasets. Missing stock status also means our forecast is for recorded sales. We cannot infer how much customers would have bought if all shelves had been full.
+The results compare fixed models on the dates listed in Section 4. A new future window would show how well the results transfer to a different season. Our targets are recorded sales. Without stock status, we cannot infer how much customers would have bought if all shelves had been full.
 
 ## Links and references
 
@@ -32,6 +43,7 @@ The final results are reproducible comparisons on known periods. The main remain
 - [Dashboard files and run instructions](https://github.com/Ayush-patel9/High-4#run-the-interface)
 - [Machine-readable comparison](https://github.com/Ayush-patel9/High-4/blob/main/reports/final_comparison.json) · [Independent verification](https://github.com/Ayush-patel9/High-4/blob/main/reports/result_verification.json)
 - [Forecast and stock quantity archive and schema](https://github.com/Ayush-patel9/High-4/tree/main/results) · [Fitted model archives](https://github.com/Ayush-patel9/High-4/tree/main/models/final)
+- [Figure gallery](https://github.com/Ayush-patel9/High-4/blob/main/reports/figures/README.md) · [Evaluation history](https://github.com/Ayush-patel9/High-4/blob/main/docs/evaluation-history.md)
 - [All earlier experiment configurations and evidence](https://github.com/Ayush-patel9/High-4/blob/main/reports/experiments.md)
 - [AutoGluon FEV source collection](https://huggingface.co/datasets/autogluon/fev_datasets) · [M5 organizer resources](https://github.com/Mcompetitions/M5-methods)
 - [WAPE interpretation](https://robjhyndman.com/hyndsight/wape.html) · [Stocking cost and the newsvendor quantile](https://ocw.mit.edu/courses/15-772j-d-lab-supply-chains-fall-2014/6952be57b43aa185119c6f114908bcc5_MIT15_772JF14_Newsboy.pdf)
@@ -57,7 +69,7 @@ The project also tried Random Forest variants, cross-store history and per-store
 
 ### Why the error stayed high
 
-The latest block had 138,054 rows and 267,839 units sold. Just under 52% of rows had zero sales. The reference missed by about 1.25 units per row on average, which is substantial next to mean sales of 1.94 units. Positive-sales days contributed about 80% of error. Days with ten or more units were about 4% of rows but over a quarter of error. A simple rule for zeros therefore would have addressed only one piece of the problem. The 14-day cutoff also limits how quickly the forecast can react to demand changes, and usable future price, promotion and stock signals were unavailable. [Forecast accuracy audit](https://github.com/Ayush-patel9/High-4/blob/main/reports/forecast_accuracy_analysis.md)
+Section 12 shows where the original model missed. Sales often repeated as an event, but the quantity was much less stable. High-sales days were disproportionately costly to miss. The 14-day cutoff gives the model older evidence, and the available data do not establish which shortfalls were driven by prices, promotions or stockouts. [Forecast accuracy audit](https://github.com/Ayush-patel9/High-4/blob/main/reports/forecast_accuracy_analysis.md)
 
 ### Why we stopped treating the M5-only recipe as the final comparison
 

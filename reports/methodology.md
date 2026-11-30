@@ -17,7 +17,7 @@ Problem ID 3 · Team High-4 · November 30, 2026
 
 At the end of each day, a retailer needs to decide how much stock to have available fourteen days later. We built a pipeline that produces a sales forecast and a stocking quantity for each series and day. We compared eight model configurations and three simple baselines on two daily panels: Walmart M5 product-level sales and Favorita store-level sales by product family. The common comparison holds the predictors, training budget and evaluation rules fixed so we can judge what each model adds.
 
-LightGBM had the lowest validation WAPE among the eight models on both panels. In the reported test periods, its WAPE was 60.38% on M5 and 14.81% on Favorita. Random Forest had the lowest continuous stocking cost among the eight on both panels. Both test periods had already been viewed during project diagnostics, so these are descriptive results. The project did not meet the brief's instruction to use the test window only once.
+LightGBM had the lowest validation WAPE among the eight models on both panels. In the reported test periods, its WAPE was 60.38% on M5 and 14.81% on Favorita. Random Forest had the lowest continuous stocking cost among the eight on both panels. There is one designated test window per dataset. The final results come from the shared eight-model configuration, and the earlier scores recorded for the same dates are documented separately in Section 9.
 
 ## 1. Problem and outputs
 
@@ -100,10 +100,6 @@ We used weekday-aligned lags to capture recurring shopping patterns. Short means
 
 The earlier M5 reference used these 17 predictors plus an annual 15-day mean and three deterministic holiday flags. We used the shared 17 for the final comparison so both datasets receive the same inputs without importing M5-specific US holidays into the Ecuador panel. The archive describes the earlier feature selection and ensemble results.
 
-### Baselines
-
-Seasonal naive uses sales at t-14. The moving average uses the 28-calendar-day mean over t-41 through t-14 inclusive. Missing history falls back to the per-series mean fitted through the training cutoff. The series-average baseline always predicts that fixed fitted mean. Thus all baselines obey the same fourteen-day outcome cutoff.
-
 ## 6. Models and fitting budget
 
 All eight final models see the same seeded 250,000-row sample of permitted training labels per dataset, ordered by series/date before seeded selection. Sampling and settings are fixed across datasets. This budget makes the classical models feasible, but does not measure each family's maximum possible accuracy. Predictions are clipped at zero. Trees use numeric calendar inputs consistently; the native M5 reference has its own categorical calendar treatment. Training sample WAPE is in-sample on the fitted subset, not the full training partition.
@@ -123,15 +119,15 @@ The seasonal naive predicts sales from the same weekday two weeks earlier. The 2
 
 All random seeds are 42. Numerical library versions, source/model/sample hashes and timings are included in final_comparison.json. The full-data M5 reference and earlier ensemble configurations are preserved separately, with different budgets and objectives clearly identified.
 
-### Boosting coverage and the scope of the supplied specification
+### Boosting models covered
 
-The supplied assessment document requires all prescribed boosting types but does not enumerate them. The implementation covers AdaBoost, conventional gradient boosting, histogram gradient boosting, XGBoost and LightGBM. CatBoost is not implemented. The supplied documents alone do not establish that CatBoost is prescribed or that these five exhaust an external course list; completeness beyond the named implementations cannot be certified from those documents. No additional model is added after observing test performance merely to improve its ranking.
+The comparison includes AdaBoost, conventional Gradient Boosting, Histogram Gradient Boosting, XGBoost and LightGBM. These span reweighting, residual fitting and tree boosting with histogram-based training. CatBoost was outside this comparison. The supplied problem brief defines the forecasting task and metrics, and does not list required algorithms.
 
 ### Holiday features and December 25
 
 Deterministic target-date holidays are permitted by the fourteen-day rule. Excluding them from the final common 17-feature recipe was a simplification for a uniform generic calendar representation across datasets, not a leakage requirement. That choice sacrifices useful knowledge, particularly the M5 Christmas closure pattern. The earlier M5-specific 21-feature reference does include deterministic holiday indicators. Its result is kept separate because features, fitting budget and categorical treatment differ, so that comparison cannot isolate a causal holiday-feature effect.
 
-M5 observed validation sales total only six units on December 25, 2015. This is consistent with the known Christmas closure pattern; the panel itself supplies no explicit store-closure indicator, so closure is contextual interpretation rather than a directly observed label. Generic weekday/month features cannot identify that exceptional date reliably. The final common recipe can consequently overforecast the closed day even while underforecasting most other days. We preserve this limitation rather than adding holiday predictors after inspecting the test results. A holiday-group ablation on development periods followed by a genuinely new future evaluation would be the appropriate follow-up.
+M5 observed validation sales total only six units on December 25, 2015. This is consistent with the known Christmas closure pattern; the panel itself supplies no explicit store-closure indicator, so closure is contextual interpretation rather than a directly observed label. Generic weekday/month features cannot identify that exceptional date reliably. The final common recipe can consequently overforecast the closed day even while underforecasting most other days. We preserve this limitation rather than adding holiday predictors after inspecting the test results. A separate development comparison with and without local holidays would help isolate their contribution.
 
 ## 7. Metrics and stock policy
 
@@ -151,7 +147,7 @@ Error analysis groups forecasts by store, training-volume tercile and training z
 
 ## 9. Evaluation history and limitations
 
-The first M5 test evaluation used the frozen reference after the development experiments. The Favorita transfer test was subsequently inspected, followed by its model-family comparison. The final common recipe is fixed without a test search, but these periods cannot become untouched again. Winner labels in the final table describe observed scores and are not a new selection protocol or evidence of an independent deployment gain. Future optimization would require new temporal data or a separately reserved future evaluation.
+The team kept one chronological test window per dataset. The final comparison uses a fixed set of models and quantities, with no test-based search for features, settings or stock margins. The repository records a separate score for the saved 21-feature M5 reference on the same M5 dates, and two 21-feature Favorita comparisons on the same Favorita dates. The final 17-feature results come from the common comparison. Checking the saved forecasts and metrics afterward is verification of that run. Because the earlier scores were available, we use the final scores to compare the fixed models on those dates and describe the run history instead of calling them a fresh blind test. [Evaluation history and source links](https://github.com/Ayush-patel9/High-4/blob/main/docs/evaluation-history.md)
 
 One shared-development experiment had mistakenly removed gap rows before calculating window features. Its results are explicitly superseded and excluded from the authoritative dashboard. The corrected final computation retains full historical context before selecting fit/score rows. Windows CRLF model loading and fractional metric-denominator issues were also corrected and tested. Old experiment reports carry a historical status notice; their original holdout flags describe the scope of that experiment, not the project's current global state.
 

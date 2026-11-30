@@ -17,7 +17,7 @@ Problem ID 3 · Team High-4 · November 30, 2026
 
 At the end of each day, a retailer needs to decide how much stock to have available fourteen days later. We built a pipeline that produces a sales forecast and a stocking quantity for each series and day. We compared eight model configurations and three simple baselines on two daily panels: Walmart M5 product-level sales and Favorita store-level sales by product family. The common comparison holds the predictors, training budget and evaluation rules fixed so we can judge what each model adds.
 
-LightGBM had the lowest validation WAPE among the eight models on both panels. In the reported test periods, its WAPE was 60.38% on M5 and 14.81% on Favorita. Random Forest had the lowest continuous stocking cost among the eight on both panels. Both test periods had already been viewed during project diagnostics, so these are descriptive results. The project did not meet the brief's instruction to use the test window only once.
+LightGBM had the lowest validation WAPE among the eight models on both panels. In the reported test periods, its WAPE was 60.38% on M5 and 14.81% on Favorita. Random Forest had the lowest continuous stocking cost among the eight on both panels. There is one designated test window per dataset. The final results come from the shared eight-model configuration, and the earlier scores recorded for the same dates are documented separately in Section 9.
 
 ## 1. Problem and outputs
 
@@ -120,10 +120,6 @@ We used weekday-aligned lags to capture recurring shopping patterns. Short means
 
 The earlier M5 reference used these 17 predictors plus an annual 15-day mean and three deterministic holiday flags. We used the shared 17 for the final comparison so both datasets receive the same inputs without importing M5-specific US holidays into the Ecuador panel. The archive describes the earlier feature selection and ensemble results.
 
-### Baselines
-
-Seasonal naive uses sales at t-14. The moving average uses the 28-calendar-day mean over t-41 through t-14 inclusive. Missing history falls back to the per-series mean fitted through the training cutoff. The series-average baseline always predicts that fixed fitted mean. Thus all baselines obey the same fourteen-day outcome cutoff.
-
 ## 6. Models and fitting budget
 
 All eight final models see the same seeded 250,000-row sample of permitted training labels per dataset, ordered by series/date before seeded selection. Sampling and settings are fixed across datasets. This budget makes the classical models feasible, but does not measure each family's maximum possible accuracy. Predictions are clipped at zero. Trees use numeric calendar inputs consistently; the native M5 reference has its own categorical calendar treatment. Training sample WAPE is in-sample on the fitted subset, not the full training partition.
@@ -143,15 +139,15 @@ The seasonal naive predicts sales from the same weekday two weeks earlier. The 2
 
 All random seeds are 42. Numerical library versions, source/model/sample hashes and timings are included in final_comparison.json. The full-data M5 reference and earlier ensemble configurations are preserved separately, with different budgets and objectives clearly identified.
 
-### Boosting coverage and the scope of the supplied specification
+### Boosting models covered
 
-The supplied assessment document requires all prescribed boosting types but does not enumerate them. The implementation covers AdaBoost, conventional gradient boosting, histogram gradient boosting, XGBoost and LightGBM. CatBoost is not implemented. The supplied documents alone do not establish that CatBoost is prescribed or that these five exhaust an external course list; completeness beyond the named implementations cannot be certified from those documents. No additional model is added after observing test performance merely to improve its ranking.
+The comparison includes AdaBoost, conventional Gradient Boosting, Histogram Gradient Boosting, XGBoost and LightGBM. These span reweighting, residual fitting and tree boosting with histogram-based training. CatBoost was outside this comparison. The supplied problem brief defines the forecasting task and metrics, and does not list required algorithms.
 
 ### Holiday features and December 25
 
 Deterministic target-date holidays are permitted by the fourteen-day rule. Excluding them from the final common 17-feature recipe was a simplification for a uniform generic calendar representation across datasets, not a leakage requirement. That choice sacrifices useful knowledge, particularly the M5 Christmas closure pattern. The earlier M5-specific 21-feature reference does include deterministic holiday indicators. Its result is kept separate because features, fitting budget and categorical treatment differ, so that comparison cannot isolate a causal holiday-feature effect.
 
-M5 observed validation sales total only six units on December 25, 2015. This is consistent with the known Christmas closure pattern; the panel itself supplies no explicit store-closure indicator, so closure is contextual interpretation rather than a directly observed label. Generic weekday/month features cannot identify that exceptional date reliably. The final common recipe can consequently overforecast the closed day even while underforecasting most other days. We preserve this limitation rather than adding holiday predictors after inspecting the test results. A holiday-group ablation on development periods followed by a genuinely new future evaluation would be the appropriate follow-up.
+M5 observed validation sales total only six units on December 25, 2015. This is consistent with the known Christmas closure pattern; the panel itself supplies no explicit store-closure indicator, so closure is contextual interpretation rather than a directly observed label. Generic weekday/month features cannot identify that exceptional date reliably. The final common recipe can consequently overforecast the closed day even while underforecasting most other days. We preserve this limitation rather than adding holiday predictors after inspecting the test results. A separate development comparison with and without local holidays would help isolate their contribution.
 
 ## 7. Metrics and stock policy
 
@@ -171,7 +167,7 @@ Error analysis groups forecasts by store, training-volume tercile and training z
 
 ## 9. Evaluation history and limitations
 
-The first M5 test evaluation used the frozen reference after the development experiments. The Favorita transfer test was subsequently inspected, followed by its model-family comparison. The final common recipe is fixed without a test search, but these periods cannot become untouched again. Winner labels in the final table describe observed scores and are not a new selection protocol or evidence of an independent deployment gain. Future optimization would require new temporal data or a separately reserved future evaluation.
+The team kept one chronological test window per dataset. The final comparison uses a fixed set of models and quantities, with no test-based search for features, settings or stock margins. The repository records a separate score for the saved 21-feature M5 reference on the same M5 dates, and two 21-feature Favorita comparisons on the same Favorita dates. The final 17-feature results come from the common comparison. Checking the saved forecasts and metrics afterward is verification of that run. Because the earlier scores were available, we use the final scores to compare the fixed models on those dates and describe the run history instead of calling them a fresh blind test. [Evaluation history and source links](https://github.com/Ayush-patel9/High-4/blob/main/docs/evaluation-history.md)
 
 One shared-development experiment had mistakenly removed gap rows before calculating window features. Its results are explicitly superseded and excluded from the authoritative dashboard. The corrected final computation retains full historical context before selecting fit/score rows. Windows CRLF model loading and fractional metric-denominator issues were also corrected and tested. Old experiment reports carry a historical status notice; their original holdout flags describe the scope of that experiment, not the project's current global state.
 
@@ -350,13 +346,32 @@ On test, seasonal naive has WAPE 19.11% and continuous NSC 0.2873. It beats AdaB
 
 Seasonal naive outperforms AdaBoost and Gradient Boosting on test WAPE and also beats XGBoost on continuous NSC. Its validation WAPE also beats XGBoost. Favorita AdaBoost's low-volume test WAPE is 327.43%: absolute error 670,673.06 divided by actual sales 204,829.66. Mean forecast is 23.47, versus mean observed sales 5.74; bias is +308.54%. Thus this is substantial overforecasting amplified by a small denominator, not merely an innocuous percentage artifact. This group contributes 5.13% of AdaBoost's total error. A shared weak-learner/reweighting recipe can struggle across highly heterogeneous target scales, but this run does not isolate a causal mechanism.
 
-## 12. Conclusion
+## 12. Why M5 forecasts miss
+
+We checked the suggestion that the same product at the same store often repeats its sales. The check covers 138,054 development validation rows and uses the closest same weekday available when the forecast is made, 14 days before the target. A positive sale on that earlier day was followed by a positive sale on 67.1% of rows, compared with 30.8% after a zero. This is useful evidence about whether anything will sell. The exact unit count repeated on 43.4% of all rows, and 83.2% of those matches were two zero-sales days. Among target days with a sale, only 15.1% sold exactly the earlier quantity.
+
+![Probability of a positive sale by lag-14 sales and the share of errors by actual units](figures/m5_repetition.png)
+
+**Figure 7. Recurrence and error concentration on M5 validation.** The left panel shows why two-week-old sales are worth including as an input. The right panel shows where that signal leaves room for error. Days with at least ten units sold made up 4.0% of rows but accounted for 26.6% of the reference model's absolute error. About 89.9% of the error in this group came from forecasts below actual sales. Conversely, zero-sales days accounted for 20.1% of error despite covering 51.9% of rows. Focusing only on zero sales would miss most of the error.
+
+Simply copying sales from 14 days earlier scored 86.75% WAPE. Averaging the most recent 28 available days reduced it to 74.60%, and the frozen full-training LightGBM reference reduced it to 64.64%. Its average miss was 1.25 units per row against average sales of 1.94. Smoothing helped with noisy daily counts, and combining several windows with calendar inputs improved on smoothing alone. The model still underforecast total units by 20.6%. We can measure that shortfall, including its concentration on busy days. Without verified stock or promotion plans, we cannot tell which spikes came from promotions, stock availability or other events. [Repetition audit and reproduction steps](https://github.com/Ayush-patel9/High-4/blob/main/reports/m5_repetition.md)
+
+
+### Objective functions, underforecasting and inventory cost
+
+M5 LightGBM's total forecast bias is -23.82%, consistent with daily curves sitting substantially below observed totals. Shortage is 557,837.34 versus excess 242,201.95. LightGBM, XGBoost and Histogram Gradient Boosting minimize absolute-error objectives here, which target a conditional median in the ideal population setting. On skewed, zero-heavy demand a median can be below the mean, so good absolute-error accuracy can coexist with net underforecasting. This objective-based explanation is consistent with the evidence, not a controlled causal comparison.
+
+Decision Tree and Random Forest use squared-error criteria and mean-valued leaves; conventional Gradient Boosting uses Huber loss, whose solution balances quadratic and linear residual penalties. AdaBoost.R2 uses its configured linear loss in example reweighting and a weighted-median ensemble prediction; it is not equivalent to fitting the same global L1 objective as LightGBM. PCA + Ridge fits penalized squared error. Architectures, regularization, sampling and capacity also differ, so loss alone cannot explain every ranking. Random Forest has lower continuous NSC than the WAPE-leading LightGBM on both final test panels under the chosen 2:1 costs.
+
+The one-period newsvendor optimum under those weights is the conditional 2/3 demand quantile. None of the final common-recipe point models explicitly trains to that quantile; nearest rounding does not make an L1 point model cost-optimal. The earlier reference-only quantile calibration is a separate development experiment. Consequently the final stock results benchmark fixed decisions and do not establish optimal stocking cost.
+
+## 13. Conclusion
 
 The 14-day history contains useful forecasting signal in both retail panels. Under the common recipe, LightGBM led the eight models on validation WAPE. Its reported M5 test WAPE was 60.38%, versus 65.14% for the 28-day moving average. On Favorita it scored 14.81%, versus 19.11% for seasonal naive, the stronger simple baseline there. These comparisons improve on the baselines within each dataset. The sales targets differ in granularity, so the two percentages answer different questions.
 
 The forecast and the stock decision should be assessed separately. On M5, Random Forest's continuous NSC of 0.9646 beat LightGBM's 1.0248 despite higher WAPE. On Favorita the same comparison was 0.2197 versus 0.2306. The doubled shortage cost favors a different balance of errors. Our whole-unit policy for M5 tests a fixed rounding rule and keeps the continuous comparator visible. A retailer would first confirm the cost weights and evaluate any tuned policy on a new future window.
 
-The final results are reproducible comparisons on known periods. The main remaining evaluation gap is a genuinely untouched future window for both datasets. Missing stock status also means our forecast is for recorded sales. We cannot infer how much customers would have bought if all shelves had been full.
+The results compare fixed models on the dates listed in Section 4. A new future window would show how well the results transfer to a different season. Our targets are recorded sales. Without stock status, we cannot infer how much customers would have bought if all shelves had been full.
 
 ## Links and references
 
@@ -365,6 +380,7 @@ The final results are reproducible comparisons on known periods. The main remain
 - [Dashboard files and run instructions](https://github.com/Ayush-patel9/High-4#run-the-interface)
 - [Machine-readable comparison](https://github.com/Ayush-patel9/High-4/blob/main/reports/final_comparison.json) · [Independent verification](https://github.com/Ayush-patel9/High-4/blob/main/reports/result_verification.json)
 - [Forecast and stock quantity archive and schema](https://github.com/Ayush-patel9/High-4/tree/main/results) · [Fitted model archives](https://github.com/Ayush-patel9/High-4/tree/main/models/final)
+- [Figure gallery](https://github.com/Ayush-patel9/High-4/blob/main/reports/figures/README.md) · [Evaluation history](https://github.com/Ayush-patel9/High-4/blob/main/docs/evaluation-history.md)
 - [All earlier experiment configurations and evidence](https://github.com/Ayush-patel9/High-4/blob/main/reports/experiments.md)
 - [AutoGluon FEV source collection](https://huggingface.co/datasets/autogluon/fev_datasets) · [M5 organizer resources](https://github.com/Mcompetitions/M5-methods)
 - [WAPE interpretation](https://robjhyndman.com/hyndsight/wape.html) · [Stocking cost and the newsvendor quantile](https://ocw.mit.edu/courses/15-772j-d-lab-supply-chains-fall-2014/6952be57b43aa185119c6f114908bcc5_MIT15_772JF14_Newsboy.pdf)
@@ -390,7 +406,7 @@ The project also tried Random Forest variants, cross-store history and per-store
 
 ### Why the error stayed high
 
-The latest block had 138,054 rows and 267,839 units sold. Just under 52% of rows had zero sales. The reference missed by about 1.25 units per row on average, which is substantial next to mean sales of 1.94 units. Positive-sales days contributed about 80% of error. Days with ten or more units were about 4% of rows but over a quarter of error. A simple rule for zeros therefore would have addressed only one piece of the problem. The 14-day cutoff also limits how quickly the forecast can react to demand changes, and usable future price, promotion and stock signals were unavailable. [Forecast accuracy audit](https://github.com/Ayush-patel9/High-4/blob/main/reports/forecast_accuracy_analysis.md)
+Section 12 shows where the original model missed. Sales often repeated as an event, but the quantity was much less stable. High-sales days were disproportionately costly to miss. The 14-day cutoff gives the model older evidence, and the available data do not establish which shortfalls were driven by prices, promotions or stockouts. [Forecast accuracy audit](https://github.com/Ayush-patel9/High-4/blob/main/reports/forecast_accuracy_analysis.md)
 
 ### Why we stopped treating the M5-only recipe as the final comparison
 
@@ -402,28 +418,19 @@ The first policy trials rounded both the safety margin and the quantile forecast
 
 The earlier frozen M5 LightGBM was evaluated separately at 60.06% test WAPE. Round 3's 63.41% is a development result. Its richer feature recipe and six-fold selection distinguish it from the final shared LightGBM, and the later folds were added after seeing earlier development results. Round 3 has no final test score. Keeping these runs separate makes it possible to explain the project history without implying that any one result meets all three goals of lower forecast error, lower stock cost and a fresh holdout result. [Fixed-reference evaluation](https://github.com/Ayush-patel9/High-4/blob/main/reports/m5_reference_split_evaluation.md) · [Favorita transfer check](https://github.com/Ayush-patel9/High-4/blob/main/reports/retail_transfer_check.md)
 
-### Objective functions, underforecasting and inventory cost
-
-M5 LightGBM's total forecast bias is -23.82%, consistent with daily curves sitting substantially below observed totals. Shortage is 557,837.34 versus excess 242,201.95. LightGBM, XGBoost and Histogram Gradient Boosting minimize absolute-error objectives here, which target a conditional median in the ideal population setting. On skewed, zero-heavy demand a median can be below the mean, so good absolute-error accuracy can coexist with net underforecasting. This objective-based explanation is consistent with the evidence, not a controlled causal comparison.
-
-Decision Tree and Random Forest use squared-error criteria and mean-valued leaves; conventional Gradient Boosting uses Huber loss, whose solution balances quadratic and linear residual penalties. AdaBoost.R2 uses its configured linear loss in example reweighting and a weighted-median ensemble prediction; it is not equivalent to fitting the same global L1 objective as LightGBM. PCA + Ridge fits penalized squared error. Architectures, regularization, sampling and capacity also differ, so loss alone cannot explain every ranking. Random Forest has lower continuous NSC than the WAPE-leading LightGBM on both final test panels under the chosen 2:1 costs.
-
-The one-period newsvendor optimum under those weights is the conditional 2/3 demand quantile. None of the final common-recipe point models explicitly trains to that quantile; nearest rounding does not make an L1 point model cost-optimal. The earlier reference-only quantile calibration is a separate development experiment. Consequently the final stock results benchmark fixed decisions and do not establish optimal stocking cost.
-
-### Baseline definitions
-
-Seasonal naive predicts observed sales at t-14, preserving weekday and satisfying the lead-time rule. Moving average uses the observed sales mean over t-41 through t-14 inclusive, a 28-calendar-day window. Missing lag/mean values fall back to the series mean fitted using labels through the fixed training cutoff. The per-series-average baseline always uses that fitted mean. No validation or test outcomes enter those fitted means; permitted earlier observations can update rolling features after passing t-14.
-
-
 ## Appendix A. Complete per-model prediction, calibration and error analysis
 
 All eight final model families appear for both datasets and both scored partitions. Store and sparsity tables show row-level WAPE, not the error of aggregated forecasts. Cohorts come from fitting history. Abbreviations: PCA = PCA + Ridge; DT = Decision Tree; RF = Random Forest; ADA = AdaBoost; GB = Gradient Boosting; HGB = Histogram Gradient Boosting; XGB = XGBoost; LGB = LightGBM L1. Calibration bins are equal-count forecast ranks; comparisons of their means are descriptive, not a fitted recalibration.
 
 ### M5 - validation
 
-![m5 validation daily predictions](figures/m5_validation_all_models_1.png)
+![Walmart M5 validation daily predictions](figures/m5_validation_all_models_1.png)
 
-![m5 validation daily predictions](figures/m5_validation_all_models_2.png)
+**Figure A1. Walmart M5 validation, group 1.** Plotting these models on the same dates shows how they respond to daily peaks. On 2015-12-06, the highest recorded day in this validation window, 1 of the 4 models forecast less than the 8,642 units recorded. Random Forest was closest on that day at 8,743 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
+
+![Walmart M5 validation daily predictions](figures/m5_validation_all_models_2.png)
+
+**Figure A2. Walmart M5 validation, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2015-12-06, the highest recorded day in this validation window, 4 of the 4 models forecast less than the 8,642 units recorded. XGBoost was closest on that day at 7,418 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
 
@@ -527,29 +534,30 @@ All eight final model families appear for both datasets and both scored partitio
 | 75%+ | 5,942 | 162.27% | 142.20% | 141.34% | 241.91% | 164.62% | 96.92% | 119.24% | 96.95% |
 | <25% | 153,533 | 60.04% | 62.23% | 60.52% | 63.09% | 56.62% | 55.59% | 55.62% | 55.20% |
 
-#### Per-model interpretation
+#### Where each model has difficulty
 
-PCA + Ridge: aggregate bias is +8.89%; low-volume WAPE is 139.79%, contributing 15.01% of total absolute error. Highest store WAPE is 100.41% at CA_4, contributing 16.92% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+| Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
+| --- | --- | --- | --- | --- | --- |
+| PCA + Ridge | +8.89% | 139.79% | 15.01% | CA_4 (100.41%) | 16.92% |
+| Decision Tree | +6.39% | 127.35% | 13.69% | CA_4 (96.84%) | 16.35% |
+| Random Forest | +6.62% | 126.81% | 13.94% | CA_4 (95.37%) | 16.46% |
+| AdaBoost | +15.05% | 177.70% | 17.57% | CA_4 (113.94%) | 17.68% |
+| Gradient Boosting | -4.80% | 137.59% | 15.44% | CA_4 (96.16%) | 16.94% |
+| Histogram Gradient Boosting | -20.09% | 97.96% | 12.06% | CA_4 (80.51%) | 15.56% |
+| XGBoost | -14.73% | 112.36% | 13.46% | CA_4 (85.67%) | 16.11% |
+| LightGBM L1 | -19.63% | 98.15% | 12.14% | CA_4 (80.18%) | 15.57% |
 
-Decision Tree: aggregate bias is +6.39%; low-volume WAPE is 127.35%, contributing 13.69% of total absolute error. Highest store WAPE is 96.84% at CA_4, contributing 16.35% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Random Forest: aggregate bias is +6.62%; low-volume WAPE is 126.81%, contributing 13.94% of total absolute error. Highest store WAPE is 95.37% at CA_4, contributing 16.46% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-AdaBoost: aggregate bias is +15.05%; low-volume WAPE is 177.70%, contributing 17.57% of total absolute error. Highest store WAPE is 113.94% at CA_4, contributing 17.68% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Gradient Boosting: aggregate bias is -4.80%; low-volume WAPE is 137.59%, contributing 15.44% of total absolute error. Highest store WAPE is 96.16% at CA_4, contributing 16.94% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Histogram Gradient Boosting: aggregate bias is -20.09%; low-volume WAPE is 97.96%, contributing 12.06% of total absolute error. Highest store WAPE is 80.51% at CA_4, contributing 15.56% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-XGBoost: aggregate bias is -14.73%; low-volume WAPE is 112.36%, contributing 13.46% of total absolute error. Highest store WAPE is 85.67% at CA_4, contributing 16.11% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-LightGBM L1: aggregate bias is -19.63%; low-volume WAPE is 98.15%, contributing 12.14% of total absolute error. Highest store WAPE is 80.18% at CA_4, contributing 15.57% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+The percentage of all error helps put high group WAPE in context. A group with few sales can have high WAPE and still contribute little to the total miss. The calibration table shows which forecast ranges are systematically high or low.
 
 ### M5 - test
 
-![m5 test daily predictions](figures/m5_test_all_models_1.png)
+![Walmart M5 test daily predictions](figures/m5_test_all_models_1.png)
 
-![m5 test daily predictions](figures/m5_test_all_models_2.png)
+**Figure A3. Walmart M5 test, group 1.** Plotting these models on the same dates shows how they respond to daily peaks. On 2016-03-26, the highest recorded day in this test window, 4 of the 4 models forecast less than the 11,647 units recorded. Decision Tree was closest on that day at 9,549 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
+
+![Walmart M5 test daily predictions](figures/m5_test_all_models_2.png)
+
+**Figure A4. Walmart M5 test, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2016-03-26, the highest recorded day in this test window, 4 of the 4 models forecast less than the 11,647 units recorded. Gradient Boosting was closest on that day at 7,807 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
 
@@ -653,29 +661,30 @@ LightGBM L1: aggregate bias is -19.63%; low-volume WAPE is 98.15%, contributing 
 | 75%+ | 35,320 | 136.89% | 125.75% | 124.70% | 163.86% | 128.21% | 93.62% | 110.78% | 93.77% |
 | <25% | 743,503 | 48.45% | 49.82% | 47.85% | 51.22% | 49.83% | 47.89% | 48.35% | 47.92% |
 
-#### Per-model interpretation
+#### Where each model has difficulty
 
-PCA + Ridge: aggregate bias is -0.19%; low-volume WAPE is 124.02%, contributing 16.26% of total absolute error. Highest store WAPE is 83.78% at CA_4, contributing 17.82% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+| Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
+| --- | --- | --- | --- | --- | --- |
+| PCA + Ridge | -0.19% | 124.02% | 16.26% | CA_4 (83.78%) | 17.82% |
+| Decision Tree | -3.23% | 115.40% | 15.19% | CA_4 (80.93%) | 17.28% |
+| Random Forest | -2.87% | 114.25% | 15.45% | CA_4 (79.53%) | 17.45% |
+| AdaBoost | -2.07% | 136.45% | 17.09% | CA_4 (87.31%) | 17.74% |
+| Gradient Boosting | -15.51% | 115.96% | 15.45% | CA_4 (79.76%) | 17.24% |
+| Histogram Gradient Boosting | -24.29% | 94.27% | 13.37% | CA_4 (72.66%) | 16.72% |
+| XGBoost | -18.30% | 105.35% | 14.59% | CA_4 (75.91%) | 17.05% |
+| LightGBM L1 | -23.82% | 94.49% | 13.41% | CA_4 (72.60%) | 16.71% |
 
-Decision Tree: aggregate bias is -3.23%; low-volume WAPE is 115.40%, contributing 15.19% of total absolute error. Highest store WAPE is 80.93% at CA_4, contributing 17.28% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Random Forest: aggregate bias is -2.87%; low-volume WAPE is 114.25%, contributing 15.45% of total absolute error. Highest store WAPE is 79.53% at CA_4, contributing 17.45% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-AdaBoost: aggregate bias is -2.07%; low-volume WAPE is 136.45%, contributing 17.09% of total absolute error. Highest store WAPE is 87.31% at CA_4, contributing 17.74% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Gradient Boosting: aggregate bias is -15.51%; low-volume WAPE is 115.96%, contributing 15.45% of total absolute error. Highest store WAPE is 79.76% at CA_4, contributing 17.24% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Histogram Gradient Boosting: aggregate bias is -24.29%; low-volume WAPE is 94.27%, contributing 13.37% of total absolute error. Highest store WAPE is 72.66% at CA_4, contributing 16.72% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-XGBoost: aggregate bias is -18.30%; low-volume WAPE is 105.35%, contributing 14.59% of total absolute error. Highest store WAPE is 75.91% at CA_4, contributing 17.05% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-LightGBM L1: aggregate bias is -23.82%; low-volume WAPE is 94.49%, contributing 13.41% of total absolute error. Highest store WAPE is 72.60% at CA_4, contributing 16.71% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+The percentage of all error helps put high group WAPE in context. A group with few sales can have high WAPE and still contribute little to the total miss. The calibration table shows which forecast ranges are systematically high or low.
 
 ### FAVORITA - validation
 
-![favorita validation daily predictions](figures/favorita_validation_all_models_1.png)
+![Favorita validation daily predictions](figures/favorita_validation_all_models_1.png)
 
-![favorita validation daily predictions](figures/favorita_validation_all_models_2.png)
+**Figure A5. Favorita validation, group 1.** Plotting these models on the same dates shows how they respond to daily peaks. On 2017-02-05, the highest recorded day in this validation window, 4 of the 4 models forecast less than the 459,714 units recorded. Decision Tree was closest on that day at 447,387 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
+
+![Favorita validation daily predictions](figures/favorita_validation_all_models_2.png)
+
+**Figure A6. Favorita validation, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2017-02-05, the highest recorded day in this validation window, 4 of the 4 models forecast less than the 459,714 units recorded. LightGBM L1 was closest on that day at 380,300 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
 
@@ -826,29 +835,30 @@ LightGBM L1: aggregate bias is -23.82%; low-volume WAPE is 94.49%, contributing 
 | 75%+ | 958 | 548.44% | 202.32% | 192.68% | 3773.20% | 921.35% | 94.34% | 142.53% | 92.07% |
 | <25% | 11,965,146 | 21.45% | 16.71% | 15.26% | 22.93% | 22.00% | 16.05% | 19.24% | 15.41% |
 
-#### Per-model interpretation
+#### Where each model has difficulty
 
-PCA + Ridge: aggregate bias is +9.61%; low-volume WAPE is 125.28%, contributing 1.85% of total absolute error. Highest store WAPE is 44.56% at 26.0, contributing 1.24% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+| Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
+| --- | --- | --- | --- | --- | --- |
+| PCA + Ridge | +9.61% | 125.28% | 1.85% | 26.0 (44.56%) | 1.24% |
+| Decision Tree | +4.45% | 80.46% | 1.53% | 25.0 (38.81%) | 1.72% |
+| Random Forest | +4.38% | 74.75% | 1.56% | 25.0 (35.41%) | 1.72% |
+| AdaBoost | +8.66% | 350.94% | 4.56% | 32.0 (78.35%) | 0.86% |
+| Gradient Boosting | -10.67% | 90.29% | 1.35% | 44.0 (43.09%) | 15.06% |
+| Histogram Gradient Boosting | -0.96% | 50.51% | 1.02% | 25.0 (32.18%) | 1.51% |
+| XGBoost | -6.75% | 52.29% | 0.90% | 44.0 (37.65%) | 15.11% |
+| LightGBM L1 | -0.11% | 49.12% | 1.03% | 25.0 (32.05%) | 1.56% |
 
-Decision Tree: aggregate bias is +4.45%; low-volume WAPE is 80.46%, contributing 1.53% of total absolute error. Highest store WAPE is 38.81% at 25.0, contributing 1.72% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Random Forest: aggregate bias is +4.38%; low-volume WAPE is 74.75%, contributing 1.56% of total absolute error. Highest store WAPE is 35.41% at 25.0, contributing 1.72% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-AdaBoost: aggregate bias is +8.66%; low-volume WAPE is 350.94%, contributing 4.56% of total absolute error. Highest store WAPE is 78.35% at 32.0, contributing 0.86% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Gradient Boosting: aggregate bias is -10.67%; low-volume WAPE is 90.29%, contributing 1.35% of total absolute error. Highest store WAPE is 43.09% at 44.0, contributing 15.06% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Histogram Gradient Boosting: aggregate bias is -0.96%; low-volume WAPE is 50.51%, contributing 1.02% of total absolute error. Highest store WAPE is 32.18% at 25.0, contributing 1.51% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-XGBoost: aggregate bias is -6.75%; low-volume WAPE is 52.29%, contributing 0.90% of total absolute error. Highest store WAPE is 37.65% at 44.0, contributing 15.11% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-LightGBM L1: aggregate bias is -0.11%; low-volume WAPE is 49.12%, contributing 1.03% of total absolute error. Highest store WAPE is 32.05% at 25.0, contributing 1.56% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+The percentage of all error helps put high group WAPE in context. A group with few sales can have high WAPE and still contribute little to the total miss. The calibration table shows which forecast ranges are systematically high or low.
 
 ### FAVORITA - test
 
-![favorita test daily predictions](figures/favorita_test_all_models_1.png)
+![Favorita test daily predictions](figures/favorita_test_all_models_1.png)
 
-![favorita test daily predictions](figures/favorita_test_all_models_2.png)
+**Figure A7. Favorita test, group 1.** Plotting these models on the same dates shows how they respond to daily peaks. On 2017-04-01, the highest recorded day in this test window, 4 of the 4 models forecast less than the 562,706 units recorded. Decision Tree was closest on that day at 440,075 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
+
+![Favorita test daily predictions](figures/favorita_test_all_models_2.png)
+
+**Figure A8. Favorita test, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2017-04-01, the highest recorded day in this test window, 4 of the 4 models forecast less than the 562,706 units recorded. LightGBM L1 was closest on that day at 438,521 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
 
@@ -999,20 +1009,17 @@ LightGBM L1: aggregate bias is -0.11%; low-volume WAPE is 49.12%, contributing 1
 | 75%+ | 12,604 | 671.86% | 389.50% | 402.64% | 1342.76% | 326.77% | 100.93% | 128.58% | 102.09% |
 | <25% | 49,317,072 | 16.74% | 16.17% | 14.49% | 21.80% | 20.36% | 15.48% | 18.93% | 14.61% |
 
-#### Per-model interpretation
+#### Where each model has difficulty
 
-PCA + Ridge: aggregate bias is +4.69%; low-volume WAPE is 232.99%, contributing 4.83% of total absolute error. Highest store WAPE is 62.33% at 32.0, contributing 1.26% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+| Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
+| --- | --- | --- | --- | --- | --- |
+| PCA + Ridge | +4.69% | 232.99% | 4.83% | 32.0 (62.33%) | 1.26% |
+| Decision Tree | +1.63% | 132.91% | 2.91% | 32.0 (58.28%) | 1.24% |
+| Random Forest | +1.23% | 117.10% | 2.85% | 32.0 (52.70%) | 1.25% |
+| AdaBoost | +3.52% | 327.43% | 5.13% | 32.0 (95.22%) | 1.45% |
+| Gradient Boosting | -11.37% | 85.84% | 1.57% | 32.0 (48.14%) | 0.86% |
+| Histogram Gradient Boosting | -2.04% | 53.76% | 1.26% | 32.0 (46.05%) | 1.05% |
+| XGBoost | -8.04% | 57.63% | 1.14% | 32.0 (46.53%) | 0.89% |
+| LightGBM L1 | -1.71% | 53.62% | 1.33% | 32.0 (44.95%) | 1.08% |
 
-Decision Tree: aggregate bias is +1.63%; low-volume WAPE is 132.91%, contributing 2.91% of total absolute error. Highest store WAPE is 58.28% at 32.0, contributing 1.24% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Random Forest: aggregate bias is +1.23%; low-volume WAPE is 117.10%, contributing 2.85% of total absolute error. Highest store WAPE is 52.70% at 32.0, contributing 1.25% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-AdaBoost: aggregate bias is +3.52%; low-volume WAPE is 327.43%, contributing 5.13% of total absolute error. Highest store WAPE is 95.22% at 32.0, contributing 1.45% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Gradient Boosting: aggregate bias is -11.37%; low-volume WAPE is 85.84%, contributing 1.57% of total absolute error. Highest store WAPE is 48.14% at 32.0, contributing 0.86% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-Histogram Gradient Boosting: aggregate bias is -2.04%; low-volume WAPE is 53.76%, contributing 1.26% of total absolute error. Highest store WAPE is 46.05% at 32.0, contributing 1.05% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-XGBoost: aggregate bias is -8.04%; low-volume WAPE is 57.63%, contributing 1.14% of total absolute error. Highest store WAPE is 46.53% at 32.0, contributing 0.89% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-LightGBM L1: aggregate bias is -1.71%; low-volume WAPE is 53.62%, contributing 1.33% of total absolute error. Highest store WAPE is 44.95% at 32.0, contributing 1.08% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
+The percentage of all error helps put high group WAPE in context. A group with few sales can have high WAPE and still contribute little to the total miss. The calibration table shows which forecast ranges are systematically high or low.

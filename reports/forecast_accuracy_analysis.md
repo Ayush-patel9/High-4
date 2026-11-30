@@ -34,6 +34,8 @@ The [Hyndman discussion of WAPE](https://robjhyndman.com/hyndsight/wape.html) de
 
 ## What makes these observations difficult
 
+A [follow-up repetition audit](m5_repetition.md) checks whether sales recur 14 days later and shows which sales days contribute most to the error.
+
 The latest block has 51.86% zero-sales rows and median sales zero. Its target standard deviation is 4.8538 units, substantially above its mean. Outcomes are highly variable and heterogeneous.
 
 | Actual units on a row | Rows | Share of reference absolute error |
@@ -58,7 +60,7 @@ The common algorithm benchmarks use only 50,000 training observations per origin
 
 The reference underforecasts total latest-block units by 20.56%. L1 regression estimates medians, which can be lower than means in skewed demand distributions. This helps row-wise absolute error but can hurt aggregate planning and inventory decisions. It remains a substantive modelling limitation.
 
-The latest block has already influenced feature and experiment choices. This audit adds development evidence, and no independent generalization claim follows. The final 10% holdout remains the independent evaluation opportunity.
+The latest block has already influenced feature and experiment choices. This audit adds development evidence, and no independent generalization claim follows. This audit used development data. The [evaluation history](../docs/evaluation-history.md) lists the separate runs that later scored the designated test dates.
 
 ## Meaning of optimal NSC
 
@@ -106,4 +108,4 @@ node tests/dashboard_benchmarks.test.cjs
 
 The committed audit combines a reference/point-policy run and a quantile-rounding run on the same origins. Both reproduced the identical latest reference metrics. The combined command performs both calibrations together. No test partition is read.
 
-The regression checks cover CRLF model loading, aggregation cancellation, integer policy comparison and the complete synthetic training/export entry point. The final model and stock policy still need a recorded release configuration before the one-time holdout scoring.
+The regression checks cover CRLF model loading, aggregation cancellation, integer policy comparison and the complete synthetic training/export entry point. The [final report](final_report.md) records the shared model configurations and stock policies.

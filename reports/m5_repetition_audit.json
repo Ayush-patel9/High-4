@@ -1,0 +1,83 @@
+{
+  "dataset": "M5 California FOODS_3",
+  "split": "development validation",
+  "validation_start": "2015-11-28",
+  "validation_end": "2016-01-08",
+  "forecast_lead_days": 14,
+  "rows": 138054,
+  "actual_units": 267839,
+  "mean_sales": 1.9401031480435191,
+  "zero_sales_share": 0.5186159039216538,
+  "repetition": {
+    "exact_repeat_share": 0.43370710012024283,
+    "zero_share_of_exact_matches": 0.8323340292275574,
+    "exact_repeat_on_positive_days": 0.151060083964067,
+    "positive_after_positive": 0.670701995974759,
+    "positive_after_zero": 0.30755443164607965,
+    "zero_positive_switch_share": 0.31796253639880045
+  },
+  "reference": {
+    "wape": 0.6464393439057253,
+    "absolute_error": 173141.66743236556,
+    "actual_units": 267839.0,
+    "mae": 1.2541590061306849,
+    "short_units": 114101.46422548035,
+    "excess_units": 59040.20320688522,
+    "nsc": 1.07244699859933,
+    "bias_ratio": -0.20557596548148377
+  },
+  "repeat_wape": 0.8675323608585754,
+  "moving_average_wape": 0.7460199970906819,
+  "actual_sales_buckets": [
+    {
+      "bucket": "zero",
+      "rows": 71597,
+      "units": 0.0,
+      "absolute_error": 34788.7303051056,
+      "share_of_error": 0.20092639063150494,
+      "short_units": 0.0,
+      "excess_units": 34788.7303051056,
+      "row_share": 0.5186159039216538
+    },
+    {
+      "bucket": "one",
+      "rows": 23308,
+      "units": 23308.0,
+      "absolute_error": 15895.668207233874,
+      "share_of_error": 0.09180729539550732,
+      "short_units": 9074.749422903675,
+      "excess_units": 6820.918784330197,
+      "row_share": 0.16883248583887464
+    },
+    {
+      "bucket": "two_to_four",
+      "rows": 27729,
+      "units": 74370.0,
+      "absolute_error": 43423.24447920959,
+      "share_of_error": 0.2507960395851683,
+      "short_units": 35292.866301312344,
+      "excess_units": 8130.378177897246,
+      "row_share": 0.20085618670954844
+    },
+    {
+      "bucket": "five_to_nine",
+      "rows": 9881,
+      "units": 63293.0,
+      "absolute_error": 33045.92489919514,
+      "share_of_error": 0.19086061367697,
+      "short_units": 28409.79780120634,
+      "excess_units": 4636.127097988803,
+      "row_share": 0.07157344227621076
+    },
+    {
+      "bucket": "ten_plus",
+      "rows": 5539,
+      "units": 106868.0,
+      "absolute_error": 45988.099541621355,
+      "share_of_error": 0.2656096607108495,
+      "short_units": 41324.05070005798,
+      "excess_units": 4664.0488415633745,
+      "row_share": 0.040121981253712316
+    }
+  ]
+}

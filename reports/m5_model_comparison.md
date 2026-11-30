@@ -3,7 +3,7 @@
 > Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
 
 
-This is a supplementary M5-only benchmark using the frozen 21-feature M5 list. For the course’s final cross-dataset model comparison, use the shared 17-feature M5/Favorita results in [`fev_multi_dataset_benchmark.md`](fev_multi_dataset_benchmark.md). The shared pipeline is required to compare more than one dataset consistently; the M5-only run remains useful for examining its richer predictors.
+This is a supplementary M5-only benchmark using the frozen 21-feature M5 list. For the course’s final cross-dataset model comparison, use the shared 17-feature M5/Favorita results in [the final report](final_report.md). The shared pipeline is required to compare more than one dataset consistently; the M5-only run remains useful for examining its richer predictors.
 
 ## Method
 

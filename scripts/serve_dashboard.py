@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from live_forecast import ForecastInputError, ForecastService, MAX_REQUEST_BYTES, ROOT
 
-ASSET_FOLDERS = {"dashboard", "reports", "results"}
+ASSET_FOLDERS = {"dashboard", "docs", "reports", "results"}
 ROOT_FILES = {"Topic3_Retail_Stock_Planning.pdf"}
 
 
