@@ -82,5 +82,17 @@ window.HIGH4_MODEL_COMPARISON = {
   "costs": {
     "short": 2.0,
     "excess": 1.0
+  },
+  "accuracyAudit": {
+    "rowWape": 0.6464393439057253,
+    "dailyWape": 0.21638356988004853,
+    "mae": 1.2541590061306849,
+    "meanSales": 1.9401031480435191,
+    "zeroFraction": 0.5186159039216538,
+    "pointNsc": 1.07244699859933,
+    "legacyQuantileNsc": 1.1333188967999432,
+    "calibratedQuantileNsc": 1.0124589772213906,
+    "rounding": "nearest",
+    "earlierNsc": 0.9516885298786584
   }
 };

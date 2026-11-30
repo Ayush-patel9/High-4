@@ -1,0 +1,1093 @@
+{
+  "evaluation": "development",
+  "holdout_read": false,
+  "window": {
+    "validation_start": "2015-11-28",
+    "validation_end": "2016-01-08",
+    "fit_through": "2015-11-14",
+    "train_rows": 3831588,
+    "validation_rows": 138054
+  },
+  "reproduction": {
+    "reported_wape": 0.6464393439057253,
+    "independent": {
+      "wape": 0.6464393439057253,
+      "absolute_error": 173141.66743236556,
+      "actual_units": 267839.0,
+      "mae": 1.2541590061306849,
+      "short_units": 114101.46422548035,
+      "excess_units": 59040.20320688522,
+      "nsc": 1.07244699859933,
+      "bias_ratio": -0.20557596548148377
+    },
+    "lag_mismatches_14_28_364": [
+      0,
+      0,
+      0
+    ],
+    "rolling_28d_mismatches": 0,
+    "max_rolling_roundoff": 3.2697405174531013e-06
+  },
+  "target": {
+    "rows": 138054,
+    "mean": 1.9401031480435191,
+    "median": 0.0,
+    "zero_fraction": 0.5186159039216538,
+    "std": 4.853841661599928,
+    "ten_percent_wape_required_mae": 0.19401031480435194
+  },
+  "baseline_scores": {
+    "seasonal_naive": {
+      "wape": 0.8675323608585754,
+      "absolute_error": 232359.0,
+      "actual_units": 267839.0,
+      "mae": 1.6831022643313487,
+      "short_units": 114306.0,
+      "excess_units": 118053.0,
+      "nsc": 1.2943036675017454,
+      "bias_ratio": 0.01398974757223556
+    },
+    "moving_average": {
+      "wape": 0.7460199970906819,
+      "absolute_error": 199813.25000077114,
+      "actual_units": 267839.0,
+      "mae": 1.4473557448590488,
+      "short_units": 91601.89288914204,
+      "excess_units": 108211.3571116291,
+      "nsc": 1.0880235622516257,
+      "bias_ratio": 0.062012866768794174
+    },
+    "series_average": {
+      "wape": 1.01968214956517,
+      "absolute_error": 273110.64725738554,
+      "actual_units": 267839.0,
+      "mae": 1.9782885483751687,
+      "short_units": 92953.23951653672,
+      "excess_units": 180157.40774084884,
+      "nsc": 1.3667310838747242,
+      "bias_ratio": 0.3255842809460614
+    }
+  },
+  "granularity": {
+    "reference": {
+      "sku_store_day": 0.6464393439057253,
+      "store_day": 0.2174650276821076,
+      "all_stores_day": 0.21638356988004853,
+      "series_entire_window": 0.28773318585300267
+    },
+    "seasonal_naive": {
+      "sku_store_day": 0.8675323608585754,
+      "store_day": 0.18521201169359205,
+      "all_stores_day": 0.16190696649853084,
+      "series_entire_window": 0.16702944679452955
+    },
+    "moving_average": {
+      "sku_store_day": 0.7460199970906819,
+      "store_day": 0.16862675514830913,
+      "all_stores_day": 0.15825324766580856,
+      "series_entire_window": 0.247152074076328
+    },
+    "series_average": {
+      "sku_store_day": 1.01968214956517,
+      "store_day": 0.38351832007532854,
+      "all_stores_day": 0.32699252420230457,
+      "series_entire_window": 0.6417311625725683
+    }
+  },
+  "target_buckets": [
+    {
+      "bucket": "zero",
+      "rows": 71597,
+      "units": 0.0,
+      "absolute_error": 34788.7303051056,
+      "share_of_error": 0.20092639063150494,
+      "short_units": 0.0,
+      "excess_units": 34788.7303051056
+    },
+    {
+      "bucket": "one",
+      "rows": 23308,
+      "units": 23308.0,
+      "absolute_error": 15895.668207233874,
+      "share_of_error": 0.09180729539550732,
+      "short_units": 9074.749422903675,
+      "excess_units": 6820.918784330197
+    },
+    {
+      "bucket": "two_to_four",
+      "rows": 27729,
+      "units": 74370.0,
+      "absolute_error": 43423.24447920959,
+      "share_of_error": 0.2507960395851683,
+      "short_units": 35292.866301312344,
+      "excess_units": 8130.378177897246
+    },
+    {
+      "bucket": "five_to_nine",
+      "rows": 9881,
+      "units": 63293.0,
+      "absolute_error": 33045.92489919514,
+      "share_of_error": 0.19086061367697,
+      "short_units": 28409.79780120634,
+      "excess_units": 4636.127097988803
+    },
+    {
+      "bucket": "ten_plus",
+      "rows": 5539,
+      "units": 106868.0,
+      "absolute_error": 45988.099541621355,
+      "share_of_error": 0.2656096607108495,
+      "short_units": 41324.05070005798,
+      "excess_units": 4664.0488415633745
+    }
+  ],
+  "latest_policy_scores": {
+    "continuous": {
+      "understock_units": 114101.46422548033,
+      "overstock_units": 59040.20320688522,
+      "stocked_units": 212777.73898140487,
+      "actual_units": 267839,
+      "cost": 287243.13165784586,
+      "nsc": 1.0724469985993297
+    },
+    "floor": {
+      "understock_units": 137172.0,
+      "overstock_units": 38339.0,
+      "stocked_units": 169006.0,
+      "actual_units": 267839,
+      "cost": 312683.0,
+      "nsc": 1.1674289405202378
+    },
+    "nearest": {
+      "understock_units": 113836.0,
+      "overstock_units": 58284.0,
+      "stocked_units": 212287.0,
+      "actual_units": 267839,
+      "cost": 285956.0,
+      "nsc": 1.0676413815762453
+    },
+    "ceiling": {
+      "understock_units": 86577.0,
+      "overstock_units": 124497.0,
+      "stocked_units": 305759.0,
+      "actual_units": 267839,
+      "cost": 297651.0,
+      "nsc": 1.1113056724375465
+    },
+    "floor_scale_0.75_offset_0": {
+      "understock_units": 172191.0,
+      "overstock_units": 18301.0,
+      "stocked_units": 113949.0,
+      "actual_units": 267839,
+      "cost": 362683.0,
+      "nsc": 1.3541082515989082
+    },
+    "floor_scale_0.75_offset_0.25": {
+      "understock_units": 158276.0,
+      "overstock_units": 24660.0,
+      "stocked_units": 134223.0,
+      "actual_units": 267839,
+      "cost": 341212.0,
+      "nsc": 1.2739444218355056
+    },
+    "floor_scale_0.75_offset_0.5": {
+      "understock_units": 140259.0,
+      "overstock_units": 37788.0,
+      "stocked_units": 165368.0,
+      "actual_units": 267839,
+      "cost": 318306.0,
+      "nsc": 1.1884228958441452
+    },
+    "floor_scale_0.75_offset_0.75": {
+      "understock_units": 132086.0,
+      "overstock_units": 44796.0,
+      "stocked_units": 180549.0,
+      "actual_units": 267839,
+      "cost": 308968.0,
+      "nsc": 1.1535586677070926
+    },
+    "floor_scale_0.75_offset_1": {
+      "understock_units": 113530.0,
+      "overstock_units": 97694.0,
+      "stocked_units": 252003.0,
+      "actual_units": 267839,
+      "cost": 324754.0,
+      "nsc": 1.2124970598008504
+    },
+    "floor_scale_0.75_offset_1.5": {
+      "understock_units": 93577.0,
+      "overstock_units": 129160.0,
+      "stocked_units": 303422.0,
+      "actual_units": 267839,
+      "cost": 316314.0,
+      "nsc": 1.180985592090771
+    },
+    "floor_scale_0.75_offset_2": {
+      "understock_units": 79243.0,
+      "overstock_units": 201461.0,
+      "stocked_units": 390057.0,
+      "actual_units": 267839,
+      "cost": 359947.0,
+      "nsc": 1.3438931596966834
+    },
+    "floor_scale_1_offset_0": {
+      "understock_units": 137172.0,
+      "overstock_units": 38339.0,
+      "stocked_units": 169006.0,
+      "actual_units": 267839,
+      "cost": 312683.0,
+      "nsc": 1.1674289405202378
+    },
+    "floor_scale_1_offset_0.25": {
+      "understock_units": 120616.0,
+      "overstock_units": 51316.0,
+      "stocked_units": 198539.0,
+      "actual_units": 267839,
+      "cost": 292548.0,
+      "nsc": 1.0922531819488572
+    },
+    "floor_scale_1_offset_0.5": {
+      "understock_units": 113836.0,
+      "overstock_units": 58284.0,
+      "stocked_units": 212287.0,
+      "actual_units": 267839,
+      "cost": 285956.0,
+      "nsc": 1.0676413815762453
+    },
+    "floor_scale_1_offset_0.75": {
+      "understock_units": 107145.0,
+      "overstock_units": 66264.0,
+      "stocked_units": 226958.0,
+      "actual_units": 267839,
+      "cost": 280554.0,
+      "nsc": 1.0474725488073058
+    },
+    "floor_scale_1_offset_1": {
+      "understock_units": 86159.0,
+      "overstock_units": 125380.0,
+      "stocked_units": 307060.0,
+      "actual_units": 267839,
+      "cost": 297698.0,
+      "nsc": 1.1114811509899605
+    },
+    "floor_scale_1_offset_1.5": {
+      "understock_units": 72334.0,
+      "overstock_units": 154836.0,
+      "stocked_units": 350341.0,
+      "actual_units": 267839,
+      "cost": 299504.0,
+      "nsc": 1.118224007706122
+    },
+    "floor_scale_1_offset_2": {
+      "understock_units": 58141.0,
+      "overstock_units": 235416.0,
+      "stocked_units": 445114.0,
+      "actual_units": 267839,
+      "cost": 351698.0,
+      "nsc": 1.3130948069549244
+    },
+    "floor_scale_1.1_offset_0": {
+      "understock_units": 120358.0,
+      "overstock_units": 52823.0,
+      "stocked_units": 200304.0,
+      "actual_units": 267839,
+      "cost": 293539.0,
+      "nsc": 1.0959531658944366
+    },
+    "floor_scale_1.1_offset_0.25": {
+      "understock_units": 111592.0,
+      "overstock_units": 61377.0,
+      "stocked_units": 217624.0,
+      "actual_units": 267839,
+      "cost": 284561.0,
+      "nsc": 1.0624330287971506
+    },
+    "floor_scale_1.1_offset_0.5": {
+      "understock_units": 105576.0,
+      "overstock_units": 68620.0,
+      "stocked_units": 230883.0,
+      "actual_units": 267839,
+      "cost": 279772.0,
+      "nsc": 1.0445528843820355
+    },
+    "floor_scale_1.1_offset_0.75": {
+      "understock_units": 98953.0,
+      "overstock_units": 77499.0,
+      "stocked_units": 246385.0,
+      "actual_units": 267839,
+      "cost": 275405.0,
+      "nsc": 1.0282483133524245
+    },
+    "floor_scale_1.1_offset_1": {
+      "understock_units": 74967.0,
+      "overstock_units": 145486.0,
+      "stocked_units": 338358.0,
+      "actual_units": 267839,
+      "cost": 295420.0,
+      "nsc": 1.102976041577216
+    },
+    "floor_scale_1.1_offset_1.5": {
+      "understock_units": 65912.0,
+      "overstock_units": 167010.0,
+      "stocked_units": 368937.0,
+      "actual_units": 267839,
+      "cost": 298834.0,
+      "nsc": 1.1157225049376678
+    },
+    "floor_scale_1.1_offset_2": {
+      "understock_units": 50679.0,
+      "overstock_units": 259252.0,
+      "stocked_units": 476412.0,
+      "actual_units": 267839,
+      "cost": 360610.0,
+      "nsc": 1.3463685273615866
+    },
+    "floor_scale_1.2_offset_0": {
+      "understock_units": 110504.0,
+      "overstock_units": 64820.0,
+      "stocked_units": 222155.0,
+      "actual_units": 267839,
+      "cost": 285828.0,
+      "nsc": 1.0671634825398841
+    },
+    "floor_scale_1.2_offset_0.25": {
+      "understock_units": 104041.0,
+      "overstock_units": 72425.0,
+      "stocked_units": 236223.0,
+      "actual_units": 267839,
+      "cost": 280507.0,
+      "nsc": 1.0472970702548918
+    },
+    "floor_scale_1.2_offset_0.5": {
+      "understock_units": 98313.0,
+      "overstock_units": 80164.0,
+      "stocked_units": 249690.0,
+      "actual_units": 267839,
+      "cost": 276790.0,
+      "nsc": 1.0334193302693035
+    },
+    "floor_scale_1.2_offset_0.75": {
+      "understock_units": 90957.0,
+      "overstock_units": 91152.0,
+      "stocked_units": 268034.0,
+      "actual_units": 267839,
+      "cost": 273066.0,
+      "nsc": 1.0195154551801642
+    },
+    "floor_scale_1.2_offset_1": {
+      "understock_units": 67909.0,
+      "overstock_units": 160279.0,
+      "stocked_units": 360209.0,
+      "actual_units": 267839,
+      "cost": 296097.0,
+      "nsc": 1.1055036794492215
+    },
+    "floor_scale_1.2_offset_1.5": {
+      "understock_units": 60405.0,
+      "overstock_units": 180310.0,
+      "stocked_units": 387744.0,
+      "actual_units": 267839,
+      "cost": 301120.0,
+      "nsc": 1.1242574830401846
+    },
+    "floor_scale_1.2_offset_2": {
+      "understock_units": 45619.0,
+      "overstock_units": 276043.0,
+      "stocked_units": 498263.0,
+      "actual_units": 267839,
+      "cost": 367281.0,
+      "nsc": 1.3712752810457027
+    },
+    "floor_scale_1.3_offset_0": {
+      "understock_units": 103115.0,
+      "overstock_units": 76928.0,
+      "stocked_units": 241652.0,
+      "actual_units": 267839,
+      "cost": 283158.0,
+      "nsc": 1.057194807328283
+    },
+    "floor_scale_1.3_offset_0.25": {
+      "understock_units": 97544.0,
+      "overstock_units": 84523.0,
+      "stocked_units": 254818.0,
+      "actual_units": 267839,
+      "cost": 279611.0,
+      "nsc": 1.0439517770003621
+    },
+    "floor_scale_1.3_offset_0.5": {
+      "understock_units": 91722.0,
+      "overstock_units": 93155.0,
+      "stocked_units": 269272.0,
+      "actual_units": 267839,
+      "cost": 276599.0,
+      "nsc": 1.032706215300983
+    },
+    "floor_scale_1.3_offset_0.75": {
+      "understock_units": 80231.0,
+      "overstock_units": 113317.0,
+      "stocked_units": 300925.0,
+      "actual_units": 267839,
+      "cost": 273779.0,
+      "nsc": 1.0221775021561461
+    },
+    "floor_scale_1.3_offset_1": {
+      "understock_units": 62559.0,
+      "overstock_units": 174426.0,
+      "stocked_units": 379706.0,
+      "actual_units": 267839,
+      "cost": 299544.0,
+      "nsc": 1.118373351154985
+    },
+    "floor_scale_1.3_offset_1.5": {
+      "understock_units": 55588.0,
+      "overstock_units": 195075.0,
+      "stocked_units": 407326.0,
+      "actual_units": 267839,
+      "cost": 306251.0,
+      "nsc": 1.1434145139430778
+    },
+    "floor_scale_1.3_offset_2": {
+      "understock_units": 41694.0,
+      "overstock_units": 291615.0,
+      "stocked_units": 517760.0,
+      "actual_units": 267839,
+      "cost": 375003.0,
+      "nsc": 1.4001060338486926
+    },
+    "floor_scale_1.5_offset_0": {
+      "understock_units": 91703.0,
+      "overstock_units": 103181.0,
+      "stocked_units": 279317.0,
+      "actual_units": 267839,
+      "cost": 286587.0,
+      "nsc": 1.0699972744820583
+    },
+    "floor_scale_1.5_offset_0.25": {
+      "understock_units": 86503.0,
+      "overstock_units": 111746.0,
+      "stocked_units": 293082.0,
+      "actual_units": 267839,
+      "cost": 284752.0,
+      "nsc": 1.063146143765471
+    },
+    "floor_scale_1.5_offset_0.5": {
+      "understock_units": 78567.0,
+      "overstock_units": 125500.0,
+      "stocked_units": 314772.0,
+      "actual_units": 267839,
+      "cost": 282634.0,
+      "nsc": 1.0552384081481785
+    },
+    "floor_scale_1.5_offset_0.75": {
+      "understock_units": 69516.0,
+      "overstock_units": 146953.0,
+      "stocked_units": 345276.0,
+      "actual_units": 267839,
+      "cost": 285985.0,
+      "nsc": 1.067749655576671
+    },
+    "floor_scale_1.5_offset_1": {
+      "understock_units": 54424.0,
+      "overstock_units": 203956.0,
+      "stocked_units": 417371.0,
+      "actual_units": 267839,
+      "cost": 312804.0,
+      "nsc": 1.1678807044530484
+    },
+    "floor_scale_1.5_offset_1.5": {
+      "understock_units": 46817.0,
+      "overstock_units": 231804.0,
+      "stocked_units": 452826.0,
+      "actual_units": 267839,
+      "cost": 325438.0,
+      "nsc": 1.2150508327764067
+    },
+    "floor_scale_1.5_offset_2": {
+      "understock_units": 35782.0,
+      "overstock_units": 323368.0,
+      "stocked_units": 555425.0,
+      "actual_units": 267839,
+      "cost": 394932.0,
+      "nsc": 1.474512673658429
+    },
+    "saved_quantile": {
+      "understock_units": 57797.0,
+      "overstock_units": 187953.0,
+      "stocked_units": 397995.0,
+      "actual_units": 267839,
+      "cost": 303547.0,
+      "nsc": 1.1333188967999432
+    },
+    "quantile_continuous": {
+      "understock_units": 75013.06760425295,
+      "overstock_units": 122697.40433355438,
+      "stocked_units": 315523.33672930143,
+      "actual_units": 267839,
+      "cost": 272723.5395420603,
+      "nsc": 1.0182368495329668
+    },
+    "quantile_floor": {
+      "understock_units": 94118.0,
+      "overstock_units": 87403.0,
+      "stocked_units": 261124.0,
+      "actual_units": 267839,
+      "cost": 275639.0,
+      "nsc": 1.0291219725282725
+    },
+    "quantile_nearest": {
+      "understock_units": 74571.0,
+      "overstock_units": 122034.0,
+      "stocked_units": 315302.0,
+      "actual_units": 267839,
+      "cost": 271176.0,
+      "nsc": 1.0124589772213906
+    },
+    "saved_margin": {
+      "understock_units": 76649.0,
+      "overstock_units": 145403.0,
+      "stocked_units": 336593.0,
+      "actual_units": 267839,
+      "cost": 298701.0,
+      "nsc": 1.1152259379701985
+    }
+  },
+  "latest_grid_best_diagnostic_only": "quantile_nearest",
+  "poisson_known_mean_illustration": [
+    {
+      "lambda": 0.5,
+      "optimal_median": 0.0,
+      "expected_wape": 1.0
+    },
+    {
+      "lambda": 1,
+      "optimal_median": 1.0,
+      "expected_wape": 0.7357588823428847
+    },
+    {
+      "lambda": 2,
+      "optimal_median": 2.0,
+      "expected_wape": 0.5413411329464504
+    },
+    {
+      "lambda": 5,
+      "optimal_median": 5.0,
+      "expected_wape": 0.3509347395357012
+    },
+    {
+      "lambda": 10,
+      "optimal_median": 10.0,
+      "expected_wape": 0.25022007144226693
+    },
+    {
+      "lambda": 25,
+      "optimal_median": 25.0,
+      "expected_wape": 0.15904590293613038
+    },
+    {
+      "lambda": 100,
+      "optimal_median": 100.0,
+      "expected_wape": 0.0797219936182988
+    }
+  ],
+  "limits": [
+    "No empirical irreducible-error bound is established.",
+    "Poisson values are illustrations under a distributional assumption.",
+    "Post-hoc latest-block grid minima are diagnostic and cannot select a final policy."
+  ],
+  "earlier_calibrated_policy": {
+    "folds": [
+      {
+        "validation_start": "2015-04-04",
+        "validation_end": "2015-05-15",
+        "fit_through": "2015-03-21",
+        "train_rows": 3052537,
+        "validation_rows": 136458,
+        "absolute_error": 188904.23473592172,
+        "actual_units": 291202,
+        "wape": 0.6487051419149653
+      },
+      {
+        "validation_start": "2015-08-08",
+        "validation_end": "2015-09-18",
+        "fit_through": "2015-07-25",
+        "train_rows": 3463783,
+        "validation_rows": 137466,
+        "absolute_error": 199275.843242921,
+        "actual_units": 334964,
+        "wape": 0.5949171948117439
+      }
+    ],
+    "chosen": "floor_scale_1.2_offset_0.75",
+    "earlier_scores": {
+      "floor": {
+        "understock_units": 304116.0,
+        "overstock_units": 89880.0,
+        "stocked_units": 411930.0,
+        "actual_units": 626166,
+        "cost": 698112.0,
+        "nsc": 1.1148992439704488
+      },
+      "nearest": {
+        "understock_units": 258333.0,
+        "overstock_units": 128078.0,
+        "stocked_units": 495911.0,
+        "actual_units": 626166,
+        "cost": 644744.0,
+        "nsc": 1.029669448676549
+      },
+      "ceiling": {
+        "understock_units": 195796.0,
+        "overstock_units": 253686.0,
+        "stocked_units": 684056.0,
+        "actual_units": 626166,
+        "cost": 645278.0,
+        "nsc": 1.0305222576760795
+      },
+      "floor_scale_0.75_offset_0": {
+        "understock_units": 390517.0,
+        "overstock_units": 43181.0,
+        "stocked_units": 278830.0,
+        "actual_units": 626166,
+        "cost": 824215.0,
+        "nsc": 1.3162883324869123
+      },
+      "floor_scale_0.75_offset_0.25": {
+        "understock_units": 359009.0,
+        "overstock_units": 57987.0,
+        "stocked_units": 325144.0,
+        "actual_units": 626166,
+        "cost": 776005.0,
+        "nsc": 1.239295969439414
+      },
+      "floor_scale_0.75_offset_0.5": {
+        "understock_units": 324248.0,
+        "overstock_units": 81798.0,
+        "stocked_units": 383716.0,
+        "actual_units": 626166,
+        "cost": 730294.0,
+        "nsc": 1.1662945608672461
+      },
+      "floor_scale_0.75_offset_0.75": {
+        "understock_units": 306052.0,
+        "overstock_units": 96750.0,
+        "stocked_units": 416864.0,
+        "actual_units": 626166,
+        "cost": 708854.0,
+        "nsc": 1.1320544392381573
+      },
+      "floor_scale_0.75_offset_1": {
+        "understock_units": 264593.0,
+        "overstock_units": 191181.0,
+        "stocked_units": 552754.0,
+        "actual_units": 626166,
+        "cost": 720367.0,
+        "nsc": 1.1504409373872104
+      },
+      "floor_scale_0.75_offset_1.5": {
+        "understock_units": 221795.0,
+        "overstock_units": 253269.0,
+        "stocked_units": 657640.0,
+        "actual_units": 626166,
+        "cost": 696859.0,
+        "nsc": 1.112898177160689
+      },
+      "floor_scale_0.75_offset_2": {
+        "understock_units": 189167.0,
+        "overstock_units": 389679.0,
+        "stocked_units": 826678.0,
+        "actual_units": 626166,
+        "cost": 768013.0,
+        "nsc": 1.2265325808172274
+      },
+      "floor_scale_1_offset_0": {
+        "understock_units": 304116.0,
+        "overstock_units": 89880.0,
+        "stocked_units": 411930.0,
+        "actual_units": 626166,
+        "cost": 698112.0,
+        "nsc": 1.1148992439704488
+      },
+      "floor_scale_1_offset_0.25": {
+        "understock_units": 273273.0,
+        "overstock_units": 113602.0,
+        "stocked_units": 466495.0,
+        "actual_units": 626166,
+        "cost": 660148.0,
+        "nsc": 1.0542699539738662
+      },
+      "floor_scale_1_offset_0.5": {
+        "understock_units": 258333.0,
+        "overstock_units": 128078.0,
+        "stocked_units": 495911.0,
+        "actual_units": 626166,
+        "cost": 644744.0,
+        "nsc": 1.029669448676549
+      },
+      "floor_scale_1_offset_0.75": {
+        "understock_units": 243243.0,
+        "overstock_units": 144611.0,
+        "stocked_units": 527534.0,
+        "actual_units": 626166,
+        "cost": 631097.0,
+        "nsc": 1.0078749085705707
+      },
+      "floor_scale_1_offset_1": {
+        "understock_units": 195088.0,
+        "overstock_units": 254776.0,
+        "stocked_units": 685854.0,
+        "actual_units": 626166,
+        "cost": 644952.0,
+        "nsc": 1.0300016289610103
+      },
+      "floor_scale_1_offset_1.5": {
+        "understock_units": 167140.0,
+        "overstock_units": 310809.0,
+        "stocked_units": 769835.0,
+        "actual_units": 626166,
+        "cost": 645089.0,
+        "nsc": 1.0302204207829873
+      },
+      "floor_scale_1_offset_2": {
+        "understock_units": 134124.0,
+        "overstock_units": 467736.0,
+        "stocked_units": 959778.0,
+        "actual_units": 626166,
+        "cost": 735984.0,
+        "nsc": 1.175381608071981
+      },
+      "floor_scale_1.1_offset_0": {
+        "understock_units": 268189.0,
+        "overstock_units": 120334.0,
+        "stocked_units": 478311.0,
+        "actual_units": 626166,
+        "cost": 656712.0,
+        "nsc": 1.0487825911978612
+      },
+      "floor_scale_1.1_offset_0.25": {
+        "understock_units": 251346.0,
+        "overstock_units": 136355.0,
+        "stocked_units": 511175.0,
+        "actual_units": 626166,
+        "cost": 639047.0,
+        "nsc": 1.0205712223276255
+      },
+      "floor_scale_1.1_offset_0.5": {
+        "understock_units": 237522.0,
+        "overstock_units": 151578.0,
+        "stocked_units": 540222.0,
+        "actual_units": 626166,
+        "cost": 626622.0,
+        "nsc": 1.0007282413928575
+      },
+      "floor_scale_1.1_offset_0.75": {
+        "understock_units": 221696.0,
+        "overstock_units": 170948.0,
+        "stocked_units": 575418.0,
+        "actual_units": 626166,
+        "cost": 614340.0,
+        "nsc": 0.9811136344036565
+      },
+      "floor_scale_1.1_offset_1": {
+        "understock_units": 169831.0,
+        "overstock_units": 295900.0,
+        "stocked_units": 752235.0,
+        "actual_units": 626166,
+        "cost": 635562.0,
+        "nsc": 1.0150056055423002
+      },
+      "floor_scale_1.1_offset_1.5": {
+        "understock_units": 150464.0,
+        "overstock_units": 338444.0,
+        "stocked_units": 814146.0,
+        "actual_units": 626166,
+        "cost": 639372.0,
+        "nsc": 1.0210902540220963
+      },
+      "floor_scale_1.1_offset_2": {
+        "understock_units": 116175.0,
+        "overstock_units": 516168.0,
+        "stocked_units": 1026159.0,
+        "actual_units": 626166,
+        "cost": 748518.0,
+        "nsc": 1.1953986642519716
+      },
+      "floor_scale_1.2_offset_0": {
+        "understock_units": 246183.0,
+        "overstock_units": 146466.0,
+        "stocked_units": 526449.0,
+        "actual_units": 626166,
+        "cost": 638832.0,
+        "nsc": 1.0202278628989756
+      },
+      "floor_scale_1.2_offset_0.25": {
+        "understock_units": 232473.0,
+        "overstock_units": 161854.0,
+        "stocked_units": 555547.0,
+        "actual_units": 626166,
+        "cost": 626800.0,
+        "nsc": 1.0010125110593677
+      },
+      "floor_scale_1.2_offset_0.5": {
+        "understock_units": 218940.0,
+        "overstock_units": 178614.0,
+        "stocked_units": 585840.0,
+        "actual_units": 626166,
+        "cost": 616494.0,
+        "nsc": 0.9845536167725492
+      },
+      "floor_scale_1.2_offset_0.75": {
+        "understock_units": 201189.0,
+        "overstock_units": 203487.0,
+        "stocked_units": 628464.0,
+        "actual_units": 626166,
+        "cost": 605865.0,
+        "nsc": 0.9675788848324566
+      },
+      "floor_scale_1.2_offset_1": {
+        "understock_units": 153126.0,
+        "overstock_units": 327333.0,
+        "stocked_units": 800373.0,
+        "actual_units": 626166,
+        "cost": 633585.0,
+        "nsc": 1.0118482958193196
+      },
+      "floor_scale_1.2_offset_1.5": {
+        "understock_units": 135934.0,
+        "overstock_units": 369532.0,
+        "stocked_units": 859764.0,
+        "actual_units": 626166,
+        "cost": 641400.0,
+        "nsc": 1.024329011795594
+      },
+      "floor_scale_1.2_offset_2": {
+        "understock_units": 103333.0,
+        "overstock_units": 551464.0,
+        "stocked_units": 1074297.0,
+        "actual_units": 626166,
+        "cost": 758130.0,
+        "nsc": 1.21074922624352
+      },
+      "floor_scale_1.3_offset_0": {
+        "understock_units": 228505.0,
+        "overstock_units": 174316.0,
+        "stocked_units": 571977.0,
+        "actual_units": 626166,
+        "cost": 631326.0,
+        "nsc": 1.0082406262875978
+      },
+      "floor_scale_1.3_offset_0.25": {
+        "understock_units": 215946.0,
+        "overstock_units": 190339.0,
+        "stocked_units": 600559.0,
+        "actual_units": 626166,
+        "cost": 622231.0,
+        "nsc": 0.9937157239454074
+      },
+      "floor_scale_1.3_offset_0.5": {
+        "understock_units": 202409.0,
+        "overstock_units": 209048.0,
+        "stocked_units": 632805.0,
+        "actual_units": 626166,
+        "cost": 613866.0,
+        "nsc": 0.9803566466400284
+      },
+      "floor_scale_1.3_offset_0.75": {
+        "understock_units": 177579.0,
+        "overstock_units": 250783.0,
+        "stocked_units": 699370.0,
+        "actual_units": 626166,
+        "cost": 605941.0,
+        "nsc": 0.9677002583979328
+      },
+      "floor_scale_1.3_offset_1": {
+        "understock_units": 139648.0,
+        "overstock_units": 359383.0,
+        "stocked_units": 845901.0,
+        "actual_units": 626166,
+        "cost": 638679.0,
+        "nsc": 1.0199835187474249
+      },
+      "floor_scale_1.3_offset_1.5": {
+        "understock_units": 123418.0,
+        "overstock_units": 403981.0,
+        "stocked_units": 906729.0,
+        "actual_units": 626166,
+        "cost": 650817.0,
+        "nsc": 1.0393681547704603
+      },
+      "floor_scale_1.3_offset_2": {
+        "understock_units": 92992.0,
+        "overstock_units": 586651.0,
+        "stocked_units": 1119825.0,
+        "actual_units": 626166,
+        "cost": 772635.0,
+        "nsc": 1.2339140100229014
+      },
+      "floor_scale_1.5_offset_0": {
+        "understock_units": 200163.0,
+        "overstock_units": 236543.0,
+        "stocked_units": 662546.0,
+        "actual_units": 626166,
+        "cost": 636869.0,
+        "nsc": 1.017092911464372
+      },
+      "floor_scale_1.5_offset_0.25": {
+        "understock_units": 188534.0,
+        "overstock_units": 255041.0,
+        "stocked_units": 692673.0,
+        "actual_units": 626166,
+        "cost": 632109.0,
+        "nsc": 1.009491093416123
+      },
+      "floor_scale_1.5_offset_0.5": {
+        "understock_units": 170155.0,
+        "overstock_units": 285997.0,
+        "stocked_units": 742008.0,
+        "actual_units": 626166,
+        "cost": 626307.0,
+        "nsc": 1.0002251799043704
+      },
+      "floor_scale_1.5_offset_0.75": {
+        "understock_units": 152236.0,
+        "overstock_units": 325886.0,
+        "stocked_units": 799816.0,
+        "actual_units": 626166,
+        "cost": 630358.0,
+        "nsc": 1.006694710348374
+      },
+      "floor_scale_1.5_offset_1": {
+        "understock_units": 118673.0,
+        "overstock_units": 428977.0,
+        "stocked_units": 936470.0,
+        "actual_units": 626166,
+        "cost": 666323.0,
+        "nsc": 1.0641315561688114
+      },
+      "floor_scale_1.5_offset_1.5": {
+        "understock_units": 101262.0,
+        "overstock_units": 491028.0,
+        "stocked_units": 1015932.0,
+        "actual_units": 626166,
+        "cost": 693552.0,
+        "nsc": 1.1076168300418738
+      },
+      "floor_scale_1.5_offset_2": {
+        "understock_units": 77230.0,
+        "overstock_units": 661458.0,
+        "stocked_units": 1210394.0,
+        "actual_units": 626166,
+        "cost": 815918.0,
+        "nsc": 1.3030378525822226
+      }
+    },
+    "latest_score": {
+      "understock_units": 90957.0,
+      "overstock_units": 91152.0,
+      "stocked_units": 268034.0,
+      "actual_units": 267839,
+      "cost": 273066.0,
+      "nsc": 1.0195154551801642
+    },
+    "continuous_reference_latest": {
+      "understock_units": 114101.46422548033,
+      "overstock_units": 59040.20320688522,
+      "stocked_units": 212777.73898140487,
+      "actual_units": 267839,
+      "cost": 287243.13165784586,
+      "nsc": 1.0724469985993297
+    },
+    "quantity_rule": "chosen on earlier folds; applied unchanged to latest"
+  },
+  "earlier_calibrated_quantile_rounding": {
+    "folds": [
+      {
+        "validation_start": "2015-04-04",
+        "validation_end": "2015-05-15",
+        "fit_through": "2015-03-21",
+        "train_rows": 3052537,
+        "validation_rows": 136458
+      },
+      {
+        "validation_start": "2015-08-08",
+        "validation_end": "2015-09-18",
+        "fit_through": "2015-07-25",
+        "train_rows": 3463783,
+        "validation_rows": 137466
+      }
+    ],
+    "selected_rounding": "nearest",
+    "earlier_scores": {
+      "floor": {
+        "understock_units": 204792.0,
+        "overstock_units": 198546.0,
+        "stocked_units": 619920.0,
+        "actual_units": 626166,
+        "cost": 608130.0,
+        "nsc": 0.9711961364877684
+      },
+      "nearest": {
+        "understock_units": 166231.0,
+        "overstock_units": 263453.0,
+        "stocked_units": 723388.0,
+        "actual_units": 626166,
+        "cost": 595915.0,
+        "nsc": 0.9516885298786584
+      },
+      "ceiling": {
+        "understock_units": 127226.0,
+        "overstock_units": 393413.0,
+        "stocked_units": 892353.0,
+        "actual_units": 626166,
+        "cost": 647865.0,
+        "nsc": 1.0346537499640671
+      }
+    },
+    "latest_score": {
+      "understock_units": 74571.0,
+      "overstock_units": 122034.0,
+      "stocked_units": 315302.0,
+      "actual_units": 267839,
+      "cost": 271176.0,
+      "nsc": 1.0124589772213906
+    }
+  },
+  "stocking_cost": {
+    "underage_cost": 2.0,
+    "overage_cost": 1.0,
+    "normalizer": "total observed units sold"
+  },
+  "source_sha256_lf": {
+    "reports/m5_final_feature_selection.json": "f52db3fe5be4795887e284cceef5f3565ffa36f9772d544be5396e2815feab89",
+    "models/m5_phase7/point_model.txt": "0e37766313ccdaa34ee419ae8271445644b38306f0ce5f2d110a3ff1c46cd067",
+    "models/m5_phase7/quantile_model.txt": "71a5db88683ccd4fc3aa9299f8256028e7eaa0e7855bd311f06889e8fd73599f"
+  },
+  "reference_configuration": {
+    "name": "more_leaves",
+    "parameters": {
+      "objective": "regression_l1",
+      "num_leaves": 63,
+      "learning_rate": 0.08,
+      "min_data_in_leaf": 200,
+      "verbosity": -1,
+      "num_threads": 6,
+      "deterministic": true,
+      "force_col_wise": true,
+      "seed": 42
+    },
+    "rounds": 220
+  },
+  "calibration_execution": "Reference reproduction and point-policy calibration followed by a separate quantile-rounding calibration on the same two earlier origins.",
+  "committed_report_identity_audit": {
+    "files": [
+      "models/m5_phase7/validation_report.json",
+      "reports/m5_forest_tuning.json",
+      "reports/m5_shared_history_tuning.json",
+      "reports/m5_ensemble_round1.json",
+      "reports/m5_ensemble_round2.json",
+      "reports/m5_ensemble_round3.json",
+      "reports/m5_ensemble_round1_seasonal_rescore.json",
+      "reports/m5_algorithm_benchmark.json"
+    ],
+    "mismatches": []
+  }
+}

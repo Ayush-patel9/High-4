@@ -1,7 +1,6 @@
 """Evaluate cross-store and holiday-aligned forecasts on M5 development only."""
 
 import argparse
-import hashlib
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -17,7 +16,7 @@ from select_m5_features import EARLIER_FOLDS
 from split_m5_data import FORECAST_LEAD, SPLIT_DIR, TRAIN_FILE, VALIDATION_DAYS, VALIDATION_FILE
 from train_m5_models import (
     FEATURE_DIR, FITTED_PREDICTORS, FROZEN_FEATURES, OUTPUT, PROJECT,
-    fit_model, load_fold, point_metrics, predict, stocking_metrics,
+    fit_model, load_fold, matches_feature_digest, point_metrics, predict, stocking_metrics,
 )
 
 
@@ -138,7 +137,7 @@ def main():
     phase7 = json.loads((OUTPUT / "validation_report.json").read_text())
     original = frozen["selected_features"]
     if (not frozen["frozen"] or frozen["forecast_lead_days"] != FORECAST_LEAD
-            or phase7["frozen_predictors_sha256"] != hashlib.sha256(frozen_bytes).hexdigest()
+            or not matches_feature_digest(frozen_bytes, phase7["frozen_predictors_sha256"])
             or set(original) & FITTED_PREDICTORS):
         raise ValueError("Expected the audited Phase 7 predictor list")
     parts = manifest["partitions"]

@@ -24,7 +24,7 @@ LightGBM cut absolute error by about 26,672 units, yet forecast about 20.6% fewe
 
 On the latest block, the margin avoided about 37,452 short units and added about 86,363 excess units. At two cost units per shortage and one per excess, the extra stock cost more than the shortage reduction saved. The margin remains the policy chosen on the pooled earlier blocks. That pooled result does not establish which policy won in either individual window. New training runs record each tuning window’s cost breakdown in `tuning_folds[].policy_comparison`.
 
-NSC here equals `(2 × short units + excess units) / observed units sold`. The brief names the metric and leaves the unit costs and denominator unspecified. Confirm both with the project assessor before freezing the final decision policy. A change in relative costs also changes the target quantile and may change the selected margin. [Project brief, section 6](../Topic3_Retail_Stock_Planning.pdf)
+NSC here equals `(2 × short units + excess units) / observed units sold`. The brief names the metric and leaves the unit costs and denominator unspecified. The project adopts the existing 2:1 weights and observed-sales normalization as its evaluation convention. A change in relative costs also changes the target quantile and may change the selected margin. [Project brief, section 6](../Topic3_Retail_Stock_Planning.pdf)
 
 ## Store and product breakdown
 

@@ -9,7 +9,6 @@ Protocol (same as ensemble_m5.py; never reads the holdout):
 The latest block informed earlier feature work and is NOT an unbiased test.
 """
 import argparse
-import hashlib
 import json
 import time
 from datetime import date, timedelta
@@ -28,7 +27,7 @@ from m5_extended_features import build_extended_features, extended_names
 from split_m5_data import FORECAST_LEAD, SPLIT_DIR, TRAIN_FILE, VALIDATION_DAYS, VALIDATION_FILE
 from train_m5_models import (
     FEATURE_DIR, FITTED_PREDICTORS, FROZEN_FEATURES, OUTPUT, PROJECT, fit_model, load_fold,
-    predict, stocking_metrics,
+    predict, stocking_metrics, matches_feature_digest,
 )
 
 
@@ -233,13 +232,13 @@ def main():
     if output.exists():
         parser.error(f"Refusing to overwrite {output}")
 
-    frozen_bytes = FROZEN_FEATURES.read_bytes().replace(b"\r\n", b"\n")
+    frozen_bytes = FROZEN_FEATURES.read_bytes()
     frozen = json.loads(frozen_bytes)
     manifest = json.loads((FEATURE_DIR / "manifest.json").read_text())
     phase7 = json.loads((OUTPUT / "validation_report.json").read_text())
     original = frozen["selected_features"]
     categorical = frozen["selected_categorical_features"]
-    if (not frozen["frozen"] or phase7["frozen_predictors_sha256"] != hashlib.sha256(frozen_bytes).hexdigest()
+    if (not frozen["frozen"] or not matches_feature_digest(frozen_bytes, phase7["frozen_predictors_sha256"])
             or set(original) & FITTED_PREDICTORS):
         raise ValueError("Expected the audited Phase 7 predictor list")
     parts = manifest["partitions"]

@@ -46,6 +46,28 @@ def pooled_wape(scores):
     return sum(score["absolute_error"] for score in scores) / sum(score["actual_units"] for score in scores)
 
 
+def accuracy_audit_summary(window):
+    path = REPORTS / "m5_accuracy_audit.json"
+    if not path.exists():
+        return None
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if (report["holdout_read"] is not False or report["evaluation"] != "development"
+            or fold_key(report["window"]) != fold_key(window)
+            or report["window"]["validation_end"] > DEVELOPMENT_END):
+        raise ValueError("Accuracy audit must cover the same development block")
+    rounding = report["earlier_calibrated_quantile_rounding"]
+    point = report["reproduction"]["independent"]
+    return {
+        "rowWape": point["wape"], "dailyWape": report["granularity"]["reference"]["all_stores_day"],
+        "mae": point["mae"], "meanSales": report["target"]["mean"],
+        "zeroFraction": report["target"]["zero_fraction"],
+        "pointNsc": point["nsc"], "legacyQuantileNsc": report["latest_policy_scores"]["saved_quantile"]["nsc"],
+        "calibratedQuantileNsc": rounding["latest_score"]["nsc"],
+        "rounding": rounding["selected_rounding"],
+        "earlierNsc": rounding["earlier_scores"][rounding["selected_rounding"]]["nsc"],
+    }
+
+
 def build_comparison():
     round1, round2, round3 = (load_report(f"round{i}") for i in range(1, 4))
     rescore = load_report("round1_seasonal_rescore")
@@ -80,6 +102,7 @@ def build_comparison():
             "round3": pooled_wape(earlier[round3["selected"]]),
         },
         "costs": {"short": costs["underage_cost"], "excess": costs["overage_cost"]},
+        "accuracyAudit": accuracy_audit_summary(window),
     }
 
 

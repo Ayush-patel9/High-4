@@ -93,7 +93,7 @@ Review all folds and stocking trade-offs before promoting a candidate. Lower
 WAPE need not mean better NSC, especially when L1 forecasts underestimate average
 demand. M5 has observed sales and no stockout indicator, so censored demand remains
 an unresolved limitation. Costs remain provisional: underage 2, overage 1,
-normalized by observed sales; confirm these with the instructor.
+normalized by observed sales. These are now the adopted project defaults, documented in evaluation_protocol.md.
 
 ## Execution status in this change
 

@@ -78,13 +78,13 @@ WAPE = sum(abs(predicted units - observed units)) / sum(observed units)
 
 This pools absolute error and sales across rows; it is not the mean of per-series percentage errors.
 
-The project brief does not specify the stocking-cost weights or NSC normalization. Reported policy results therefore use a **provisional** assumption: each short unit costs 2, each excess unit costs 1, and total cost is normalized by observed units sold.
+The project adopts linear newsvendor stocking cost with shortage cost 2, excess cost 1, and normalization by total observed units sold. These explicit project defaults preserve comparability with the existing experiments. See the [evaluation protocol](reports/evaluation_protocol.md).
 
 ```text
 provisional NSC = (2 × short units + excess units) / observed units sold
 ```
 
-The Phase 7 comparison includes stocking the point forecast, adding a tuned safety margin and rounding up, and rounding up a separate two-thirds quantile forecast. The cost weights should be confirmed before treating any policy as a final recommendation.
+The Phase 7 comparison includes stocking the point forecast, adding a tuned safety margin and rounding up, and rounding up a separate two-thirds quantile forecast. Operational quantities use whole units, while the required q = y_hat comparator remains continuous. Calibrate each policy on development using the same cost weights as evaluation.
 
 ## Current results
 
@@ -246,6 +246,45 @@ python ensemble_m5_extended.py --profile combined --seasonal-folds \
 
 `ensemble_m5_extended.py` builds a leakage-tested extended feature cache from the training split in `data/features_extended/` on first use. Options: `--seasonal-lift` adds last-year seasonal-lift features, `--holiday-fallback` adds a blend that uses the reference near major holidays, and `--lagged-price` adds completed-week prices. Prices are excluded under the current project rule. The protocol, results and limitations are in [`reports/m5_ensemble_results.md`](reports/m5_ensemble_results.md).
 
+## Algorithm benchmarks
+
+The fixed-budget comparison covers Ridge, PCA + Ridge, Decision Tree, Random
+Forest, AdaBoost, gradient boosting, LightGBM and XGBoost. Each model uses the
+same 50,000 training observations per origin and all eligible validation rows.
+The comparison includes prediction visualization, efficiency measurements and
+error analysis.
+
+Read the [benchmark results](reports/m5_benchmark_results.md) and
+[evaluation protocol](reports/evaluation_protocol.md).
+
+~~~sh
+python scripts/prepare_m5_development.py
+python scripts/benchmark_m5_algorithms.py --output-dir models/m5_algorithm_reproduced
+python scripts/export_m5_benchmarks.py --report models/m5_algorithm_reproduced/benchmark_report.json
+python -m unittest discover -s tests -v
+node tests/dashboard_benchmarks.test.cjs
+~~~
+
+Skip preparation when the development files already exist. Existing Phase 7
+splits can be supplied with --split-dir data/splits. Serve the repository and
+open /dashboard/benchmarks.html to compare models, windows and error groups,
+rank accuracy or efficiency, and export CSV. The fixed training budget and
+numeric calendar representation are documented beside the results.
+
+## Accuracy and stocking-cost audit
+
+The [forecast accuracy review](reports/forecast_accuracy_review.md) independently
+reproduces reference WAPE, checks lag/window alignment, compares scoring grains
+and calibrates integer stocking rules on earlier development windows. The
+required row-level WAPE is 64.64%, corresponding to MAE 1.254 units against mean
+sales of 1.940 units. The same reference forecasts have 21.64% WAPE on all-store
+daily totals. The primary metric remains product-store-day WAPE.
+
+Calibrating quantile rounding on earlier windows gives latest development NSC
+1.01246, compared with 1.13332 for upward rounding. This is development evidence,
+and the final holdout remains reserved. The trainer now compares multiple integer
+policies and keeps the continuous q=y_hat comparator.
+
 ## Repository map
 
 | Path | Purpose |
@@ -265,7 +304,7 @@ python ensemble_m5_extended.py --profile combined --seasonal-folds \
 ## Limitations
 
 - **Observed sales are censored demand.** Inventory and stockout indicators are absent, so lost sales cannot be identified or corrected.
-- **Cost assumptions are provisional.** The project brief does not specify the shortage/overage weights or normalization used for NSC.
+- **Costs are project assumptions.** Default NSC uses shortage cost 2, excess cost 1 and observed-sales normalization. The dashboard supports sensitivity analysis under alternative costs.
 - **The latest validation is not an untouched test.** It was used during feature selection and should be interpreted as a development comparison.
 - **The final holdout is reserved.** Do not use it to choose features, tune hyperparameters, or select a stock policy. Evaluate it once after development decisions are frozen.
 - **Scope is limited.** Results describe California `FOODS_3` products in this M5 subset; they do not establish performance for all Walmart products or other regions.

@@ -37,7 +37,7 @@ To refresh the Models view after updating the source reports, run `python3.12 sc
 
 ## Remaining team work
 
-1. Confirm the NSC normalization and shortage/excess costs with the project owner or instructor.
+1. Apply the documented project NSC convention with default shortage/excess costs 2 and 1 and observed-sales normalization. Keep q=y_hat as a continuous comparator and evaluate operational quantities as whole units.
 2. Review and freeze the forecast candidate, comparison baselines, and stocking policy using development evidence. Calibrate the ensemble's stocking policy on development windows if it is chosen.
 3. Record the frozen evaluation plan before anyone opens the final holdout. Run the one-time evaluation only after the team authorizes it, and report WAPE and NSC for eligible rows with the date range and exclusions.
 4. Update the project report with the final results and distinguish them from the numbers on the current validation dashboard.
