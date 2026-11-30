@@ -1,5 +1,8 @@
 # Favorita final-test comparison across the project model suite
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 ## Executive summary
 
 Eight trained model families were fitted on Favorita training data and scored on the same final-test rows used by the teammate's `origin/feature/retail-transfer-check` LightGBM evaluation. **LightGBM L1 achieved the lowest WAPE, 14.770901%. Random Forest achieved the lowest provisional NSC, 0.220720.** The leading results are close: Random Forest's WAPE is 15.149261%, 0.378350 percentage points above LightGBM, while its stocking cost is lower under the project's provisional 2:1 shortage-to-excess ratio.
@@ -53,7 +56,7 @@ The model with the best WAPE is not automatically the best inventory policy. The
 
 ### Model settings
 
-Settings are unchanged from `scripts/benchmark_m5_rubric.py` and were applied without tuning on this holdout:
+Settings are unchanged from `scripts/benchmark_retail_models.py` and were applied without tuning on this holdout:
 
 | Family | Configuration |
 | --- | --- |

@@ -1,5 +1,8 @@
 # Development-only forecasting experiment: teammate handoff
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 Branch: `improvement/development-only-forecasting`, based on `dcd5a9f`.
 
 ## What changed and why
@@ -66,7 +69,7 @@ and decoding the source still transports holdout bytes. Teams requiring strict
 physical isolation should supply already separated development partitions from
 a custodian and skip preparation.
 
-## Run and review
+## Run and inspect
 
 Use Python 3.12 and `pip install -r requirements.txt`, then:
 
@@ -89,7 +92,7 @@ small sampled benchmark. Outputs are local and ignored by Git:
 
 The selected model remains an experiment; neither the existing production
 artifact nor the README's historical 64.64% score is replaced automatically.
-Review all folds and stocking trade-offs before promoting a candidate. Lower
+Inspect all folds and stocking trade-offs before promoting a candidate. Lower
 WAPE need not mean better NSC, especially when L1 forecasts underestimate average
 demand. M5 has observed sales and no stockout indicator, so censored demand remains
 an unresolved limitation. Costs remain provisional: underage 2, overage 1,

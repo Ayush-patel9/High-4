@@ -1,5 +1,8 @@
 # Algorithm benchmarks and error analysis
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 These experiments compare eight regression pipelines on common development windows. Results are from actual runs. The final holdout is reserved.
 
 ## Questions and method
@@ -80,8 +83,8 @@ The L1 boosting pipelines tend to underpredict total sales. Ridge, the forest an
 
 ## Scope, integration and remaining work
 
-The UI is generated from the report using scripts/export_m5_benchmarks.py. It offers model/window/cohort selection, accuracy/efficiency ranking, keyboard chart inspection, daily tables and comparison CSVs. The automated dashboard logic test verifies all 96 window/model/cohort combinations plus ranking, keyboard selection and CSV export. Real-browser visual and responsive verification remains a manual review item.
+The UI is generated from the report using scripts/export_m5_benchmarks.py. It offers model/window/cohort selection, accuracy/efficiency ranking, keyboard chart inspection, daily tables and comparison CSVs. The automated dashboard logic test verifies all 96 window/model/cohort combinations plus ranking, keyboard selection and CSV export. Real-browser visual and responsive verification remains a manual verification item.
 
 These training samples are much smaller than the full-data reference and ensemble fits. Their LightGBM differs in rounds and categorical treatment. Its latest 66.143% WAPE should be read in that context alongside the full-data reference's 64.64% and ensemble round 3's 63.41%. The new suite supplies common-budget model comparisons and does not select a new final model.
 
-The latest development block previously informed team feature work and the seasonal-fold expansion. These scores are not independent final-test results. The project adopts shortage cost 2, excess cost 1, observed-sales normalization and whole-unit operational quantities, with a separate continuous comparator. The final model/policy freeze, reviewed final evaluator, one-time holdout score and final-results report remain team completion tasks.
+The latest development block previously informed team feature work and the seasonal-fold expansion. These scores are not independent final-test results. The project adopts shortage cost 2, excess cost 1, observed-sales normalization and whole-unit operational quantities, with a separate continuous comparator. The final model/policy freeze, validated final evaluator, one-time holdout score and final-results report remain team completion tasks.

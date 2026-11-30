@@ -1,6 +1,9 @@
 # LightGBM diagnostic on a second retail dataset
 
-The supplied Parquet contains 1,579 store/family series with timestamp, sales, promotions, oil and holiday arrays. Its schema matches Favorita-style store-family sales. The upload's original dataset URL was not supplied, so its exact release provenance is not verified. SHA256 is recorded in [the results JSON](retail_transfer_40pct.json).
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
+The supplied Parquet contains 1,579 store/family series with timestamp, sales, promotions, oil and holiday arrays. Its schema matches Favorita-style store-family sales. The upload was subsequently verified against the official AutoGluon Favorita Stores 1D file, with an identical SHA256. SHA256 is recorded in [the results JSON](retail_transfer_40pct.json).
 
 ## Fixed experimental design
 

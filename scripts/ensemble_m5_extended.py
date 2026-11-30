@@ -95,8 +95,19 @@ COMBINED = {
     # Least-biased member in December and best NSC on the latest block; zero weight on
     # the three non-holiday folds, so it is included for the holiday-season fold.
     "lgb_tweedie_ext": LGB_MEMBERS["lgb_tweedie_ext"],
+    # One regularized model per store. Item identity remains categorical, while
+    # store identity is removed because it is constant inside each specialist.
+    # A shared blend weight lets validation decide whether store specialization
+    # helps without fitting four separate policy weights.
+    "lgb_l1_store_specialist": dict(checkpoints=(300, 500), store_specialist=True, params={
+        "objective": "regression_l1", "learning_rate": 0.05, "lambda_l2": 4.0,
+        "num_leaves": 31, "min_data_in_leaf": 500, "feature_fraction": 0.6,
+        "bagging_fraction": 0.7, "bagging_freq": 1, "cat_smooth": 50.0,
+        "cat_l2": 30.0, "min_data_per_group": 250, "seed": 31}),
 }
-PROFILES = {"diverse": (LGB_MEMBERS, XGB_MEMBERS), "l1_long": (L1_LONG, {}), "combined": (COMBINED, {})}
+SPECIALIST_ONLY = {"lgb_l1_store_specialist": COMBINED["lgb_l1_store_specialist"]}
+PROFILES = {"diverse": (LGB_MEMBERS, XGB_MEMBERS), "l1_long": (L1_LONG, {}),
+            "combined": (COMBINED, {}), "store_specialist": (SPECIALIST_ONLY, {})}
 # Earlier development windows spanning the holdout's seasons (Jan-Jun) and the
 # prior holiday season, in addition to the original three folds.
 SEASONAL_FOLDS = (date(2014, 11, 29), date(2015, 1, 10), date(2015, 2, 21), *FOLDS)
@@ -162,6 +173,9 @@ def fit_members(train, valid, original, categorical, phase7_params, ref_rounds, 
     for name, spec in lgb_members.items():
         def run(spec=spec):
             columns = round1_features if spec.get("round1") else features
+            specialist = spec.get("store_specialist", False)
+            if specialist:
+                columns = [c for c in columns if c != "store_id"]
             base = phase7_params if spec.get("round1") else BASE
             params = {**base, **spec["params"], "num_threads": THREADS}
             label = train["units_sold"].to_numpy(dtype=float)
@@ -171,11 +185,34 @@ def fit_members(train, valid, original, categorical, phase7_params, ref_rounds, 
                 label, weight = label / s, s
             if spec.get("log_target"):
                 label = np.log1p(label)
-            data = lgb.Dataset(train[columns], label=label, weight=weight,
-                               categorical_feature=[c for c in cats if c in columns])
-            model = lgb.train(params, data, num_boost_round=max(spec["checkpoints"]))
+            categorical = [c for c in cats if c in columns]
             factor = scale_of(valid) if spec.get("scaled") else 1.0
             inverse = np.expm1 if spec.get("log_target") else (lambda x: x)
+            if specialist:
+                predictions = {c: np.full(len(valid), np.nan, dtype=float) for c in spec["checkpoints"]}
+                for store in sorted(train["store_id"].dropna().unique().tolist()):
+                    train_mask = train["store_id"].eq(store).to_numpy()
+                    valid_mask = valid["store_id"].eq(store).to_numpy()
+                    if not train_mask.any() or not valid_mask.any():
+                        raise ValueError(f"Store specialist has no training or validation rows: {store}")
+                    local_train = train.loc[train_mask]
+                    local_label = label[train_mask]
+                    data = lgb.Dataset(local_train[columns], label=local_label,
+                                       weight=None if weight is None else weight[train_mask],
+                                       categorical_feature=categorical)
+                    model = lgb.train(params, data, num_boost_round=max(spec["checkpoints"]))
+                    local_valid = valid.loc[valid_mask]
+                    local_factor = factor[valid_mask] if isinstance(factor, np.ndarray) else factor
+                    for checkpoint in spec["checkpoints"]:
+                        predictions[checkpoint][valid_mask] = local_factor * inverse(
+                            model.predict(local_valid[columns], num_iteration=checkpoint, num_threads=THREADS)
+                        )
+                if any(not np.isfinite(values).all() for values in predictions.values()):
+                    raise ValueError("Store specialists did not predict every validation row")
+                return predictions
+            data = lgb.Dataset(train[columns], label=label, weight=weight,
+                               categorical_feature=categorical)
+            model = lgb.train(params, data, num_boost_round=max(spec["checkpoints"]))
             return {c: factor * inverse(model.predict(valid[columns], num_iteration=c, num_threads=THREADS))
                     for c in spec["checkpoints"]}
         timed(name, run)
@@ -218,7 +255,7 @@ def main():
     parser.add_argument("--lagged-price", action="store_true",
                         help="Add completed-week price lags (t-21 and earlier); off by project default")
     parser.add_argument("--profile", choices=sorted(PROFILES), default="diverse",
-                        help="Member set: 'diverse' (round 2), 'l1_long' or 'combined' (round 1 + round 2)")
+                        help="Member set: diverse, l1_long, combined, or isolated per-store specialist challenger")
     parser.add_argument("--seasonal-lift", action="store_true",
                         help="Add last-year seasonal-lift and year-over-year growth features")
     parser.add_argument("--holiday-fallback", action="store_true",

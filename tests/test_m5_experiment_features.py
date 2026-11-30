@@ -62,7 +62,7 @@ class ExperimentFeatureTest(unittest.TestCase):
                 'CA' AS state_id, 'FOODS_3' AS dept_id,
                 list(DATE '2012-01-01' + i::INT) AS timestamp,
                 list(CASE WHEN i >= 90 THEN 999999 ELSE i END) AS target,
-                list(false) AS snap_CA FROM range(100) days(i)""").write_parquet(str(path))
+                list(false) AS snap_CA, list(1.5) AS sell_price FROM range(100) days(i)""").write_parquet(str(path))
             _, _, n_test, test_start = expand_development(db, path)
             self.assertEqual(n_test, 10)
             count, maximum, last = db.sql("SELECT count(*), max(units_sold), max(date) FROM development").fetchall()[0]
@@ -79,7 +79,7 @@ class ExperimentFeatureTest(unittest.TestCase):
                 prepare, "EXPERIMENT_SPLIT_DIR", experiment_dir
             ), patch.object(prepare, "RAW_FILENAME", path.name), patch.object(
                 prepare, "prepare_source"
-            ), patch("builtins.print"):
+            ), patch("builtins.print"), patch.object(sys, "argv", ["prepare_m5_development"]):
                 prepare.main()
             self.assertEqual(marker.read_text(), "original Phase 7 manifest")
             manifest = json.loads((experiment_dir / "manifest.json").read_text())

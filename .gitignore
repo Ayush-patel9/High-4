@@ -10,3 +10,5 @@ __pycache__/
 /research_notes/
 /models/*
 !/models/m5_phase7/
+!/models/final/
+/dist/

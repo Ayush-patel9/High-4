@@ -187,5 +187,7 @@
   "test_start": "2017-02-28",
   "end": "2017-08-15",
   "independent_saved_prediction_metrics_verified": true,
-  "fraction_of_daily_rows": 0.40025332488917037
+  "fraction_of_daily_rows": 0.40025332488917037,
+  "source_verified_against_upstream": true,
+  "source_url": "https://huggingface.co/datasets/autogluon/fev_datasets/resolve/main/favorita_stores/1D/train-00000-of-00001.parquet"
 }

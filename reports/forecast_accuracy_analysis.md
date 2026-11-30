@@ -1,5 +1,8 @@
 # Forecast accuracy and stocking cost audit
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 ## Findings
 
 The reported reference WAPE is reproducible. Reloading the frozen 220-tree model, rebuilding its features from development sales and summing errors independently reproduces 64.64393439057253% on the latest 138,054 rows. The audit found zero mismatches in the 14-, 28- and 364-day lags and zero mismatches in independently rebuilt 28-day means. Maximum rolling-mean roundoff was 0.00000327 units.

@@ -374,7 +374,8 @@
       ${metrics}${latestWindow ? latestModelResults(latest, costs) : earlierFoldResults(folds, pooled)}
       ${latestWindow ? accuracyAuditPanel(modelComparison.accuracyAudit) : ""}
       <p class="model-note">Earlier feature work used the latest block.
-        <a href="../reports/m5_ensemble_results.md">Read the experiment report</a></p>`;
+        <a href="../reports/m5_ensemble_results.md">Read the experiment report</a></p>
+      `;
     for (const button of content.querySelectorAll("[data-model-window]")) {
       button.addEventListener("click", () => {
         modelWindow = button.dataset.modelWindow;
@@ -397,7 +398,7 @@
       scorePercent.format(audit.rowWape) + ' WAPE. Aggregating the same forecasts to all-store daily totals gives ' +
       scorePercent.format(audit.dailyWape) + '; row-level WAPE remains the primary score.</p>' +
       table("Reference stocking-policy audit", ["Policy", "Latest development NSC"], rows) +
-      '<p class="panel-note">Rounding was selected on earlier development windows. Costs use shortage 2 and excess 1. These policies apply to the reference models and remain development results. <a href="../reports/forecast_accuracy_review.md">Read the audit</a></p>');
+      '<p class="panel-note">Rounding was selected on earlier development windows. Costs use shortage 2 and excess 1. These policies apply to the reference models and remain development results. <a href="../reports/forecast_accuracy_analysis.md">Read the audit</a></p>');
   }
 
   function latestModelResults(latest, costs) {

@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "forecast_model_partition_checks": 32,
+  "model_artifact_checks": 16,
+  "cutoff_checks": "All saved validation/test forecasts have cutoff t-14",
+  "metrics": "Independent math.fsum WAPE, continuous NSC and operational NSC match",
+  "limitations": "Existing test periods had already been opened; this check does not restore independent holdout status."
+}

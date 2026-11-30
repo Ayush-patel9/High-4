@@ -1,5 +1,8 @@
 # Weighted ensemble experiments
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 Three rounds of weighted ensembles were evaluated against the Phase 7 LightGBM reference on development data only. The round 3 ensemble is the proposed candidate for the one-time final holdout evaluation. **The holdout (January 9 to June 19, 2016) has not been read.**
 
 ## Summary
