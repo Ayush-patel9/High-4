@@ -18,6 +18,25 @@ def table(headers,rows):
                      ['| '+' | '.join(map(str,row))+' |' for row in rows])+'\n\n'
 
 
+def explained_table(title, explanation, headers, rows):
+    return f"**Table. {title}.** {explanation}\n\n" + table(headers, rows)
+
+
+def number_report_tables(markdown):
+    number = 0
+
+    def caption(match):
+        nonlocal number
+        number += 1
+        return f"**Table {number}. "
+
+    numbered = re.sub(r"^\*\*Table\. ", caption, markdown, flags=re.MULTILINE)
+    tables = re.findall(r"^\|[ :|-]+\|$", markdown, flags=re.MULTILINE)
+    if len(tables) != number:
+        raise ValueError(f"Found {len(tables)} tables and {number} explanations.")
+    return numbered
+
+
 def render_pdf(markdown, destination):
     from PIL import Image as PILImage
     from reportlab import rl_config
@@ -35,6 +54,8 @@ def render_pdf(markdown, destination):
     styles.add(ParagraphStyle("CellFinal", fontName="Helvetica", fontSize=8.3, leading=11))
     styles.add(ParagraphStyle("CaptionFinal", parent=styles["BodyFinal"], fontSize=9.3,
                               leading=12.5, spaceBefore=6))
+    styles.add(ParagraphStyle("TableCaption", parent=styles["BodyFinal"], fontSize=9.3,
+                              leading=12.5, spaceBefore=6, keepWithNext=True))
     styles["Heading1"].fontSize = 25
     styles["Heading1"].leading = 30
     for heading in ("Heading1", "Heading2", "Heading3"):
@@ -106,6 +127,8 @@ def render_pdf(markdown, destination):
             if new_page:
                 story.append(PageBreak())
             story.append(Paragraph(fmt(heading), styles[f"Heading{min(count, 3)}"]))
+        elif re.match(r"^\*\*Table \d+\.", line):
+            story.append(Paragraph(fmt(line), styles["TableCaption"]))
         elif line.startswith("- "):
             story.append(Paragraph(fmt(line[2:]), styles["BodyFinal"], bulletText="•"))
         elif line:
@@ -183,7 +206,11 @@ def systematic_appendix(report, figdir, *, redraw_figures):
                 text += f"![{panel} {role} daily predictions](figures/{filename})\n\n"
                 text += f"**Figure A{figure_number}. {panel} {role}, group {batch // 4 + 1}.** {caption}\n\n"
             text+='#### Calibration by model and forecast decile\n\n'
-            text+=table(['Model','Bin','Rows','Mean observed','Mean forecast'],[
+            part = f"{panel} {role}"
+            text += explained_table(f"{part} forecasts by size",
+                "We group every model's predictions from smallest to largest to see where it tends to predict too much or too little. "
+                "Compare mean observed sales and mean forecast within each group. The row counts show how much evidence supports each comparison.",
+                ['Model','Bin','Rows','Mean observed','Mean forecast'],[
                 [LABELS[key],r['group'],f"{r['rows']:,}",f"{r['actual_mean']:.3f}",f"{r['forecast_mean']:.3f}"]
                 for key in keys for r in d['models'][key]['splits'][role]['analysis']['calibration']])
             for dimension,title in [('store_id','Store'),('sparsity','Training zero-sales frequency')]:
@@ -196,7 +223,18 @@ def systematic_appendix(report, figdir, *, redraw_figures):
                         match=next(s for s in d['models'][key]['splits'][role]['analysis'][dimension] if s['group']==r['group'])
                         row.append(percent(match['wape']))
                     rows.append(row)
-                text+=table(['Group','Observed sales',*abbreviations],rows)
+                if dimension == "store_id":
+                    explanation = (
+                        "We show each store separately to check whether a good overall score hides local problems. "
+                        "Read across a row to compare models on the same store. Use observed sales to judge the scale behind its percentage."
+                    )
+                else:
+                    explanation = (
+                        "We grouped series by how often they sold nothing during training to see which models handle intermittent sales. "
+                        "Read across each row for a fair comparison within the same group. The observed-sales column gives the error denominator."
+                    )
+                text += explained_table(f"{part} error by {title.lower()}", explanation,
+                                        ['Group','Observed sales',*abbreviations], rows)
             text += "#### Where each model has difficulty\n\n"
             rows = []
             for key in keys:
@@ -210,7 +248,10 @@ def systematic_appendix(report, figdir, *, redraw_figures):
                     f"{worst['group']} ({percent(worst['wape'])})",
                     percent(worst["absolute_error"] / total_error if total_error else None),
                 ])
-            text += table(["Model", "Overall bias", "Low-volume WAPE", "Low-volume error share",
+            text += explained_table(f"{part} concentration of forecast error",
+                "Overall bias shows whether a model over- or underforecasts total sales. We pair each difficult group's WAPE with its share of all error "
+                "so a large percentage on a small group does not dominate the diagnosis.",
+                ["Model", "Overall bias", "Low-volume WAPE", "Low-volume error share",
                            "Highest-WAPE store", "Store error share"], rows)
             text += (
                 "The percentage of all error helps put high group WAPE in context. "
@@ -238,9 +279,15 @@ def write_report(report, *, redraw_figures=False):
     profile_path=ROOT/'reports/data_profile.json'
     if profile_path.exists():
         profiles=json.loads(profile_path.read_text(encoding="utf-8"))
-        eda='### Fitting-period exploration\n\n'+table(['Panel','Rows','Mean sales','Zero rows','99th percentile','Maximum'],[
+        eda = '### Fitting-period exploration\n\n' + explained_table("Sales scale during fitting",
+            "We measured the training records before judging how hard each panel would be to forecast. Compare mean and zero-sales share to see typical demand, "
+            "and the 99th percentile and maximum to understand how large the busiest days can be.",
+            ['Panel','Rows','Mean sales','Zero rows','99th percentile','Maximum'],[
             [name,f"{p['rows']:,}",f"{p['mean']:.2f}",f"{p['zero_fraction']:.2%}",f"{p['p99']:.2f}",f"{p['maximum']:.2f}"] for name,p in profiles.items()])
-        eda += table(["Panel", "Invalid / missing labels", "Negative labels", "Duplicate keys", "Series with date gaps"], [
+        eda += explained_table("Checks on the training records",
+                               "We counted data problems before fitting so incorrect labels or duplicate sales could not inflate results. "
+                               "A zero here means the fitting panel passed that check. Recorded days with zero sales remain valid observations.",
+                               ["Panel", "Invalid / missing labels", "Negative labels", "Duplicate keys", "Series with date gaps"], [
             [name, p["missing"], p["negative"], p["duplicates"], p["series_with_internal_gaps"]]
             for name, p in profiles.items()
         ])
@@ -259,7 +306,8 @@ def write_report(report, *, redraw_figures=False):
     if redraw_figures:
         plt.rcParams.update({'font.size':9,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':150})
     for name,d in report['datasets'].items():
-        text+='### '+('Walmart M5' if name=='m5' else 'Favorita, fixed 40% series scope')+'\n\n'
+        panel = "Walmart M5" if name == "m5" else "Favorita"
+        text += f"### {panel}" + (", fixed 40% series scope" if name == "favorita" else "") + "\n\n"
         keys=list(d['models']); rows=[]
         pca=d['models']['pca_ridge']
         if 'pca_components' in pca:
@@ -267,13 +315,29 @@ def write_report(report, *, redraw_figures=False):
         for key,m in d['models'].items():
             s=m['splits'];t=s['test']
             rows.append([LABELS[key],*[f"{100*s[role]['wape']:.2f}%" for role in ['training_sample','validation','test']],f"{s['validation']['nsc']:.4f}",f"{t['nsc']:.4f}",f"{t['operational_nsc']:.4f}"])
-        text+=table(['Model','Train WAPE','Val. WAPE','Test WAPE','Val. NSC','Test NSC','Op. Test NSC'],rows)
-        text+=table(['Model','Test shortage','Test excess','Fit seconds','Test predict seconds','Model MiB'],[
+        text += explained_table(f"{panel} accuracy and stocking cost",
+            "We show training, validation and test error together to distinguish fitted performance from performance on later dates. "
+            "Compare the cost columns separately. The model that predicts sales most accurately can still leave expensive shortages.",
+            ['Model','Train WAPE','Val. WAPE','Test WAPE','Val. NSC','Test NSC','Op. Test NSC'],rows)
+        text += explained_table(f"{panel} stock errors and computing effort",
+            "We break the stocking result into units short and units left over so the reader can see which matters under the 2:1 cost rule. "
+            "The time and file-size columns show what each model cost to fit, run and store in this experiment.",
+            ['Model','Test shortage','Test excess','Fit seconds','Test predict seconds','Model MiB'],[
             [LABELS[k],f"{m['splits']['test']['shortage']:,.2f}",f"{m['splits']['test']['excess']:,.2f}",f"{m['training_seconds']:.2f}",f"{m['splits']['test']['inference_seconds']:.2f}",f"{m['model_bytes']/1048576:.3f}"] for k,m in d['models'].items()])
         text+='The preceding shortage/excess totals use continuous q=y_hat. The following operational totals use the fixed quantity rule, nearest integer for M5 and continuous native sales units for Favorita. No test-based cost calibration is applied.\n\n'
-        text+=table(['Model','Operational shortage','Operational excess','Operational cost','Operational NSC'],[
+        quantity_reason = (
+            "Rounding to whole units can change which model produces the lowest cost."
+            if name == "m5" else "Family sales allow fractions, so the fixed quantity rule preserves the continuous forecast."
+        )
+        text += explained_table(f"{panel} quantities under the fixed stocking rule",
+            "We score the quantities used for stocking separately from the continuous forecasts. " + quantity_reason
+            + " Use total cost for the measured volume and normalized cost for comparison across rules.",
+            ['Model','Operational shortage','Operational excess','Operational cost','Operational NSC'],[
             [LABELS[k],f"{m['splits']['test']['operational_shortage']:,.2f}",f"{m['splits']['test']['operational_excess']:,.2f}",f"{2*m['splits']['test']['operational_shortage']+m['splits']['test']['operational_excess']:,.2f}",f"{m['splits']['test']['operational_nsc']:.4f}"] for k,m in d['models'].items()])
-        text+=table(['Baseline','Validation WAPE','Test WAPE','Test NSC'],[
+        text += explained_table(f"{panel} simple benchmarks",
+            "We tested rules a store could apply without fitting a machine-learning model. "
+            "Compare these scores with the fitted models on the same dates to see whether extra complexity helps accuracy, stock cost, or both.",
+            ['Baseline','Validation WAPE','Test WAPE','Test NSC'],[
             [k.replace('_',' '),f"{v['validation']['wape']:.2%}",f"{v['test']['wape']:.2%}",f"{v['test']['nsc']:.4f}"] for k,v in d['baselines'].items()])
         winner=min(keys,key=lambda k:d['models'][k]['splits']['validation']['wape'])
         costwinner=min(keys,key=lambda k:d['models'][k]['splits']['validation']['nsc'])
@@ -330,7 +394,10 @@ def write_report(report, *, redraw_figures=False):
             fig.savefig(figdir / (name + "_predictions.png"))
             plt.close(fig)
         text+=f'![{name} daily totals](figures/{name}_predictions.png)\n\n{notes[name+'_predictions']}\n\n'
-        text+=table(['Model','Low-volume test WAPE','High-volume test WAPE','Low-volume error share'],[
+        text += explained_table(f"{panel} error for low- and high-volume series",
+            "We split series using their average sales in training to see where forecast difficulty changes with volume. "
+            "The error-share column shows whether the low-volume group accounts for much of the total miss even when its WAPE looks large.",
+            ['Model','Low-volume test WAPE','High-volume test WAPE','Low-volume error share'],[
             [LABELS[k],f"{next(r for r in m['splits']['test']['analysis']['volume'] if r['group']=='low')['wape']:.2%}",f"{next(r for r in m['splits']['test']['analysis']['volume'] if r['group']=='high')['wape']:.2%}",f"{next(r for r in m['splits']['test']['analysis']['volume'] if r['group']=='low')['absolute_error']/m['splits']['test']['absolute_error']:.2%}"] for k,m in d['models'].items()])
         groups=t['analysis']['store_id']; worst=max(groups,key=lambda r:r['wape'] if r['wape'] is not None else -1)
         fastest=min(keys,key=lambda k:d['models'][k]['training_seconds']);largest=max(keys,key=lambda k:d['models'][k]['model_bytes'])
@@ -369,7 +436,7 @@ def write_report(report, *, redraw_figures=False):
     text+='The one-period newsvendor optimum under those weights is the conditional 2/3 demand quantile. None of the final common-recipe point models explicitly trains to that quantile; nearest rounding does not make an L1 point model cost-optimal. The earlier reference-only quantile calibration is a separate development experiment. Consequently the final stock results benchmark fixed decisions and do not establish optimal stocking cost.\n\n'
     text += notes["end_matter"] + "\n"
     text += systematic_appendix(report, figdir, redraw_figures=redraw_figures)
-    text = text.rstrip() + "\n"
+    text = number_report_tables(text).rstrip() + "\n"
     (ROOT / "reports" / "final_report.md").write_text(text, encoding="utf-8")
     render_pdf(text, ROOT / "reports" / "3_High-4.pdf")
 

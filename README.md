@@ -4,7 +4,7 @@ High-4 forecasts the units a store will sell on a given day and estimates how mu
 
 **PID 3 · Team High-4**
 
-[Submission PDF](reports/3_High-4.pdf) · [Full report](reports/final_report.md) · [Figure gallery](reports/figures/README.md) · [Live forecast setup](#run-a-live-forecast)
+[Submission PDF](reports/3_High-4.pdf) · [Full report](reports/final_report.md) · [Figure gallery](reports/figures/README.md) · [Live forecast setup](#run-a-live-forecast) · [Vercel deployment](docs/deploy-vercel.md)
 
 ## Results at a glance
 
@@ -72,7 +72,7 @@ Both panels come from the daily AutoGluon FEV configurations. The shared compari
 
 | Path | What lives there |
 | --- | --- |
-| [docs/](docs/) | How to reproduce results and how to trace the evaluation history |
+| [docs/](docs/) | Reproduction, evaluation history and Vercel deployment |
 | [reports/](reports/README.md) | Submission report, experiment records, source notes and figures |
 | [dashboard/](dashboard/) | Saved-result charts and the live forecast form |
 | [scripts/](scripts/) | Data preparation, training, scoring, report generation and the local server |

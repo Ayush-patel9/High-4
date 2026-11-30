@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "redirects": [
+    { "source": "/", "destination": "/dashboard/index.html", "permanent": false },
+    { "source": "/dashboard/", "destination": "/dashboard/index.html", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/api/health", "destination": "/api/forecast" }
+  ],
+  "functions": {
+    "api/forecast.py": {
+      "maxDuration": 30,
+      "excludeFiles": "public/**"
+    }
+  }
+}

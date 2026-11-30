@@ -6,10 +6,12 @@ Problem ID 3 · Team High-4 · November 30, 2026
 
 ## Team members
 
+**Table 1. Team roster.** This identifies the four project contributors and their university roll numbers for the submission.
+
 | Name | Student ID |
 | --- | --- |
 | Harsh Kumar | BT2024008 |
-| Ayush Patel | BT2024008 |
+| Ayush Patel | BT2024054 |
 | Parth Malhotra | BT2024197 |
 | Sachin Nain | BT2024201 |
 
@@ -33,10 +35,14 @@ The final data guards reject duplicate series/date keys, null/nonfinite/negative
 
 ### Fitting-period exploration
 
+**Table 2. Sales scale during fitting.** We measured the training records before judging how hard each panel would be to forecast. Compare mean and zero-sales share to see typical demand, and the 99th percentile and maximum to understand how large the busiest days can be.
+
 | Panel | Rows | Mean sales | Zero rows | 99th percentile | Maximum |
 | --- | --- | --- | --- | --- | --- |
 | m5 | 3,831,588 | 2.81 | 44.82% | 31.00 | 763.00 |
 | favorita | 925,248 | 375.25 | 24.99% | 5520.79 | 124717.00 |
+
+**Table 3. Checks on the training records.** We counted data problems before fitting so incorrect labels or duplicate sales could not inflate results. A zero here means the fitting panel passed that check. Recorded days with zero sales remain valid observations.
 
 | Panel | Invalid / missing labels | Negative labels | Duplicate keys | Series with date gaps |
 | --- | --- | --- | --- | --- |
@@ -54,6 +60,8 @@ The final data guards reject duplicate series/date keys, null/nonfinite/negative
 ## 3. Column availability audit
 
 The complete original column sets are classified below. The final comparison uses only lagged target history and deterministic calendar values. Excluded source columns are documented to prevent accidental future use.
+
+**Table 4. Which information was available 14 days ahead.** We audited the original columns before building predictors so the model could be used at the decision date. The last column explains which fields support grouping, which become lagged inputs, and which were excluded because their future values were unavailable or unverified.
 
 | Dataset | Original column | Type | Treatment and reason |
 | --- | --- | --- | --- |
@@ -96,6 +104,8 @@ The fitted model is fixed during validation and test. Each day receives an as-of
 
 All seventeen predictors are identical across the two final panels. Calendar-date RANGE windows, partitioned by series, prevent row-position shifts across missing dates. All historical aggregation is completed before filtering output rows. Perturbation tests change future observations and verify that the prediction-date features remain unchanged.
 
+**Table 5. The final shared predictors.** We list the exact inputs and date windows so the reader can reproduce a forecast and verify its cutoff. Short and long averages let the model respond to recent changes and stable sales levels. The observed-day count distinguishes missing history from days of zero sales.
+
 | Predictor | Source and inclusive time range | Availability |
 | --- | --- | --- |
 | sales_lag_14d | Sales at t-14 | Latest permitted observation |
@@ -123,6 +133,8 @@ The earlier M5 reference used these 17 predictors plus an annual 15-day mean and
 ## 6. Models and fitting budget
 
 All eight final models see the same seeded 250,000-row sample of permitted training labels per dataset, ordered by series/date before seeded selection. Sampling and settings are fixed across datasets. This budget makes the classical models feasible, but does not measure each family's maximum possible accuracy. Predictions are clipped at zero. Trees use numeric calendar inputs consistently; the native M5 reference has its own categorical calendar treatment. Training sample WAPE is in-sample on the fitted subset, not the full training partition.
+
+**Table 6. The eight model configurations.** We compared a linear approach, individual and averaged trees, and several kinds of boosting on the same fitting records. Read the second column to see the purpose and settings of each configuration. This design limits differences in the comparison to model choices under a common data budget.
 
 | Model | Fixed configuration and motivation |
 | --- | --- |
@@ -190,6 +202,8 @@ Training WAPE uses the 250,000 fitted rows. Validation and test score every elig
 
 Training-fitted PCA retains 10 of 17 components, explaining 96.04% of the standardized training variance. This criterion is unsupervised and does not guarantee improved forecast accuracy.
 
+**Table 7. Walmart M5 accuracy and stocking cost.** We show training, validation and test error together to distinguish fitted performance from performance on later dates. Compare the cost columns separately. The model that predicts sales most accurately can still leave expensive shortages.
+
 | Model | Train WAPE | Val. WAPE | Test WAPE | Val. NSC | Test NSC | Op. Test NSC |
 | --- | --- | --- | --- | --- | --- | --- |
 | PCA + Ridge | 66.07% | 76.25% | 65.34% | 1.0992 | 0.9811 | 0.9699 |
@@ -200,6 +214,8 @@ Training-fitted PCA retains 10 of 17 components, explaining 96.04% of the standa
 | Histogram Gradient Boosting | 60.40% | 66.47% | 60.40% | 1.0974 | 1.0274 | 1.0237 |
 | XGBoost | 61.77% | 68.32% | 61.85% | 1.0984 | 1.0193 | 1.0039 |
 | LightGBM L1 | 60.44% | 66.15% | 60.38% | 1.0904 | 1.0248 | 1.0241 |
+
+**Table 8. Walmart M5 stock errors and computing effort.** We break the stocking result into units short and units left over so the reader can see which matters under the 2:1 cost rule. The time and file-size columns show what each model cost to fit, run and store in this experiment.
 
 | Model | Test shortage | Test excess | Fit seconds | Test predict seconds | Model MiB |
 | --- | --- | --- | --- | --- | --- |
@@ -214,6 +230,8 @@ Training-fitted PCA retains 10 of 17 components, explaining 96.04% of the standa
 
 The preceding shortage/excess totals use continuous q=y_hat. The following operational totals use the fixed quantity rule, nearest integer for M5 and continuous native sales units for Favorita. No test-based cost calibration is applied.
 
+**Table 9. Walmart M5 quantities under the fixed stocking rule.** We score the quantities used for stocking separately from the continuous forecasts. Rounding to whole units can change which model produces the lowest cost. Use total cost for the measured volume and normalized cost for comparison across rules.
+
 | Model | Operational shortage | Operational excess | Operational cost | Operational NSC |
 | --- | --- | --- | --- | --- |
 | PCA + Ridge | 429,058.00 | 426,951.00 | 1,285,067.00 | 0.9699 |
@@ -224,6 +242,8 @@ The preceding shortage/excess totals use continuous q=y_hat. The following opera
 | Histogram Gradient Boosting | 559,777.00 | 236,817.00 | 1,356,371.00 | 1.0237 |
 | XGBoost | 529,347.00 | 271,405.00 | 1,330,099.00 | 1.0039 |
 | LightGBM L1 | 559,906.00 | 237,124.00 | 1,356,936.00 | 1.0241 |
+
+**Table 10. Walmart M5 simple benchmarks.** We tested rules a store could apply without fitting a machine-learning model. Compare these scores with the fitted models on the same dates to see whether extra complexity helps accuracy, stock cost, or both.
 
 | Baseline | Validation WAPE | Test WAPE | Test NSC |
 | --- | --- | --- | --- |
@@ -240,6 +260,8 @@ The lowest validation WAPE is from LightGBM L1; lowest validation continuous NSC
 ![m5 daily totals](figures/m5_predictions.png)
 
 **Figure 4. M5 daily totals for the validation-leading model.** Adding up the day's series helps readers spot broad swings and sustained underforecasting. On the largest observed test day, March 26, 2016, sales were 11,647 units and LightGBM forecast about 7,406. It underforecast total test sales by 23.82%. The figure helps explain the high shortage cost. WAPE still measures each product and store separately.
+
+**Table 11. Walmart M5 error for low- and high-volume series.** We split series using their average sales in training to see where forecast difficulty changes with volume. The error-share column shows whether the low-volume group accounts for much of the total miss even when its WAPE looks large.
 
 | Model | Low-volume test WAPE | High-volume test WAPE | Low-volume error share |
 | --- | --- | --- | --- |
@@ -270,6 +292,8 @@ The moving average therefore outperforms PCA + Ridge and AdaBoost on test WAPE. 
 
 Training-fitted PCA retains 7 of 17 components, explaining 95.45% of the standardized training variance. This criterion is unsupervised and does not guarantee improved forecast accuracy.
 
+**Table 12. Favorita accuracy and stocking cost.** We show training, validation and test error together to distinguish fitted performance from performance on later dates. Compare the cost columns separately. The model that predicts sales most accurately can still leave expensive shortages.
+
 | Model | Train WAPE | Val. WAPE | Test WAPE | Val. NSC | Test NSC | Op. Test NSC |
 | --- | --- | --- | --- | --- | --- | --- |
 | PCA + Ridge | 26.40% | 21.79% | 17.71% | 0.2788 | 0.2422 | 0.2422 |
@@ -280,6 +304,8 @@ Training-fitted PCA retains 7 of 17 components, explaining 95.45% of the standar
 | Histogram Gradient Boosting | 20.08% | 16.00% | 15.63% | 0.2448 | 0.2447 | 0.2447 |
 | XGBoost | 21.60% | 18.79% | 18.61% | 0.3155 | 0.3194 | 0.3194 |
 | LightGBM L1 | 19.68% | 15.38% | 14.81% | 0.2313 | 0.2306 | 0.2306 |
+
+**Table 13. Favorita stock errors and computing effort.** We break the stocking result into units short and units left over so the reader can see which matters under the 2:1 cost rule. The time and file-size columns show what each model cost to fit, run and store in this experiment.
 
 | Model | Test shortage | Test excess | Fit seconds | Test predict seconds | Model MiB |
 | --- | --- | --- | --- | --- | --- |
@@ -294,6 +320,8 @@ Training-fitted PCA retains 7 of 17 components, explaining 95.45% of the standar
 
 The preceding shortage/excess totals use continuous q=y_hat. The following operational totals use the fixed quantity rule, nearest integer for M5 and continuous native sales units for Favorita. No test-based cost calibration is applied.
 
+**Table 14. Favorita quantities under the fixed stocking rule.** We score the quantities used for stocking separately from the continuous forecasts. Family sales allow fractions, so the fixed quantity rule preserves the continuous forecast. Use total cost for the measured volume and normalized cost for comparison across rules.
+
 | Model | Operational shortage | Operational excess | Operational cost | Operational NSC |
 | --- | --- | --- | --- | --- |
 | PCA + Ridge | 3,635,200.19 | 6,252,066.88 | 13,522,467.27 | 0.2422 |
@@ -304,6 +332,8 @@ The preceding shortage/excess totals use continuous q=y_hat. The following opera
 | Histogram Gradient Boosting | 4,934,443.27 | 3,794,350.77 | 13,663,237.32 | 0.2447 |
 | XGBoost | 7,442,522.42 | 2,952,512.22 | 17,837,557.07 | 0.3194 |
 | LightGBM L1 | 4,610,865.63 | 3,657,818.54 | 12,879,549.80 | 0.2306 |
+
+**Table 15. Favorita simple benchmarks.** We tested rules a store could apply without fitting a machine-learning model. Compare these scores with the fitted models on the same dates to see whether extra complexity helps accuracy, stock cost, or both.
 
 | Baseline | Validation WAPE | Test WAPE | Test NSC |
 | --- | --- | --- | --- |
@@ -320,6 +350,8 @@ The lowest validation WAPE is from LightGBM L1; lowest validation continuous NSC
 ![favorita daily totals](figures/favorita_predictions.png)
 
 **Figure 6. Favorita daily totals for the validation-leading model.** The line chart shows whether the model follows the scale of daily sales and where peaks escape it. On the largest observed test day, April 1, 2017, actual sales were about 562,706 family sales units and LightGBM forecast about 438,521. Across test, the net bias was only -1.71%, so a small overall bias can still hide a large shortfall on a peak day.
+
+**Table 16. Favorita error for low- and high-volume series.** We split series using their average sales in training to see where forecast difficulty changes with volume. The error-share column shows whether the low-volume group accounts for much of the total miss even when its WAPE looks large.
 
 | Model | Low-volume test WAPE | High-volume test WAPE | Low-volume error share |
 | --- | --- | --- | --- |
@@ -393,6 +425,8 @@ We picked the California FOODS_3 subset because it matches the brief's individua
 
 ### What improved and what did not
 
+**Table 17. How the earlier M5 experiments changed.** We kept the same late validation dates so we could see which changes helped on a holiday-heavy block. The last column records the reason for each trial and its tradeoff. Round 3 lowered forecast error, while Round 1 had the lower stocking cost.
+
 | Earlier experiment | Latest M5 validation WAPE | What we learned |
 | --- | --- | --- |
 | 28-day moving average | 74.60% | Four weeks of history give a simple benchmark for noisy daily sales. |
@@ -433,6 +467,8 @@ All eight final model families appear for both datasets and both scored partitio
 **Figure A2. Walmart M5 validation, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2015-12-06, the highest recorded day in this validation window, 4 of the 4 models forecast less than the 8,642 units recorded. XGBoost was closest on that day at 7,418 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
+
+**Table 18. Walmart M5 validation forecasts by size.** We group every model's predictions from smallest to largest to see where it tends to predict too much or too little. Compare mean observed sales and mean forecast within each group. The row counts show how much evidence supports each comparison.
 
 | Model | Bin | Rows | Mean observed | Mean forecast |
 | --- | --- | --- | --- | --- |
@@ -519,6 +555,8 @@ All eight final model families appear for both datasets and both scored partitio
 
 #### Store - WAPE for every model
 
+**Table 19. Walmart M5 validation error by store.** We show each store separately to check whether a good overall score hides local problems. Read across a row to compare models on the same store. Use observed sales to judge the scale behind its percentage.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CA_1 | 71,766 | 73.08% | 73.44% | 71.64% | 79.24% | 69.99% | 64.30% | 65.47% | 63.97% |
@@ -528,6 +566,8 @@ All eight final model families appear for both datasets and both scored partitio
 
 #### Training zero-sales frequency - WAPE for every model
 
+**Table 20. Walmart M5 validation error by training zero-sales frequency.** We grouped series by how often they sold nothing during training to see which models handle intermittent sales. Read across each row for a fair comparison within the same group. The observed-sales column gives the error denominator.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 25–75% | 108,364 | 94.49% | 92.19% | 90.52% | 102.00% | 91.04% | 80.20% | 83.51% | 79.97% |
@@ -535,6 +575,8 @@ All eight final model families appear for both datasets and both scored partitio
 | <25% | 153,533 | 60.04% | 62.23% | 60.52% | 63.09% | 56.62% | 55.59% | 55.62% | 55.20% |
 
 #### Where each model has difficulty
+
+**Table 21. Walmart M5 validation concentration of forecast error.** Overall bias shows whether a model over- or underforecasts total sales. We pair each difficult group's WAPE with its share of all error so a large percentage on a small group does not dominate the diagnosis.
 
 | Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
 | --- | --- | --- | --- | --- | --- |
@@ -560,6 +602,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 **Figure A4. Walmart M5 test, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2016-03-26, the highest recorded day in this test window, 4 of the 4 models forecast less than the 11,647 units recorded. Gradient Boosting was closest on that day at 7,807 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
+
+**Table 22. Walmart M5 test forecasts by size.** We group every model's predictions from smallest to largest to see where it tends to predict too much or too little. Compare mean observed sales and mean forecast within each group. The row counts show how much evidence supports each comparison.
 
 | Model | Bin | Rows | Mean observed | Mean forecast |
 | --- | --- | --- | --- | --- |
@@ -646,6 +690,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 
 #### Store - WAPE for every model
 
+**Table 23. Walmart M5 test error by store.** We show each store separately to check whether a good overall score hides local problems. Read across a row to compare models on the same store. Use observed sales to judge the scale behind its percentage.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CA_1 | 354,403 | 64.00% | 63.86% | 62.14% | 67.19% | 62.96% | 59.43% | 60.29% | 59.39% |
@@ -655,6 +701,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 
 #### Training zero-sales frequency - WAPE for every model
 
+**Table 24. Walmart M5 test error by training zero-sales frequency.** We grouped series by how often they sold nothing during training to see which models handle intermittent sales. Read across each row for a fair comparison within the same group. The observed-sales column gives the error denominator.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 25–75% | 546,141 | 83.71% | 81.89% | 80.47% | 85.59% | 79.88% | 75.28% | 77.07% | 75.19% |
@@ -662,6 +710,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 | <25% | 743,503 | 48.45% | 49.82% | 47.85% | 51.22% | 49.83% | 47.89% | 48.35% | 47.92% |
 
 #### Where each model has difficulty
+
+**Table 25. Walmart M5 test concentration of forecast error.** Overall bias shows whether a model over- or underforecasts total sales. We pair each difficult group's WAPE with its share of all error so a large percentage on a small group does not dominate the diagnosis.
 
 | Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
 | --- | --- | --- | --- | --- | --- |
@@ -687,6 +737,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 **Figure A6. Favorita validation, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2017-02-05, the highest recorded day in this validation window, 4 of the 4 models forecast less than the 459,714 units recorded. LightGBM L1 was closest on that day at 380,300 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
+
+**Table 26. Favorita validation forecasts by size.** We group every model's predictions from smallest to largest to see where it tends to predict too much or too little. Compare mean observed sales and mean forecast within each group. The row counts show how much evidence supports each comparison.
 
 | Model | Bin | Rows | Mean observed | Mean forecast |
 | --- | --- | --- | --- | --- |
@@ -773,6 +825,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 
 #### Store - WAPE for every model
 
+**Table 27. Favorita validation error by store.** We show each store separately to check whether a good overall score hides local problems. Read across a row to compare models on the same store. Use observed sales to judge the scale behind its percentage.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1.0 | 131,007 | 16.73% | 14.51% | 11.97% | 24.58% | 13.69% | 12.94% | 13.37% | 13.62% |
@@ -829,6 +883,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 
 #### Training zero-sales frequency - WAPE for every model
 
+**Table 28. Favorita validation error by training zero-sales frequency.** We grouped series by how often they sold nothing during training to see which models handle intermittent sales. Read across each row for a fair comparison within the same group. The observed-sales column gives the error denominator.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 25–75% | 1,568,413 | 24.01% | 18.50% | 16.82% | 36.51% | 17.73% | 15.57% | 15.28% | 15.11% |
@@ -836,6 +892,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 | <25% | 11,965,146 | 21.45% | 16.71% | 15.26% | 22.93% | 22.00% | 16.05% | 19.24% | 15.41% |
 
 #### Where each model has difficulty
+
+**Table 29. Favorita validation concentration of forecast error.** Overall bias shows whether a model over- or underforecasts total sales. We pair each difficult group's WAPE with its share of all error so a large percentage on a small group does not dominate the diagnosis.
 
 | Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
 | --- | --- | --- | --- | --- | --- |
@@ -861,6 +919,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 **Figure A8. Favorita test, group 2.** Plotting these models on the same dates shows how they respond to daily peaks. On 2017-04-01, the highest recorded day in this test window, 4 of the 4 models forecast less than the 562,706 units recorded. LightGBM L1 was closest on that day at 438,521 units. This is a comparison of daily totals. The tables score errors on individual sales rows.
 
 #### Calibration by model and forecast decile
+
+**Table 30. Favorita test forecasts by size.** We group every model's predictions from smallest to largest to see where it tends to predict too much or too little. Compare mean observed sales and mean forecast within each group. The row counts show how much evidence supports each comparison.
 
 | Model | Bin | Rows | Mean observed | Mean forecast |
 | --- | --- | --- | --- | --- |
@@ -947,6 +1007,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 
 #### Store - WAPE for every model
 
+**Table 31. Favorita test error by store.** We show each store separately to check whether a good overall score hides local problems. Read across a row to compare models on the same store. Use observed sales to judge the scale behind its percentage.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1.0 | 515,414 | 19.13% | 14.88% | 13.06% | 22.73% | 13.31% | 13.49% | 13.91% | 13.41% |
@@ -1003,6 +1065,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 
 #### Training zero-sales frequency - WAPE for every model
 
+**Table 32. Favorita test error by training zero-sales frequency.** We grouped series by how often they sold nothing during training to see which models handle intermittent sales. Read across each row for a fair comparison within the same group. The observed-sales column gives the error denominator.
+
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 25–75% | 6,513,049 | 23.76% | 20.35% | 18.62% | 33.19% | 17.31% | 16.63% | 16.04% | 16.13% |
@@ -1010,6 +1074,8 @@ The percentage of all error helps put high group WAPE in context. A group with f
 | <25% | 49,317,072 | 16.74% | 16.17% | 14.49% | 21.80% | 20.36% | 15.48% | 18.93% | 14.61% |
 
 #### Where each model has difficulty
+
+**Table 33. Favorita test concentration of forecast error.** Overall bias shows whether a model over- or underforecasts total sales. We pair each difficult group's WAPE with its share of all error so a large percentage on a small group does not dominate the diagnosis.
 
 | Model | Overall bias | Low-volume WAPE | Low-volume error share | Highest-WAPE store | Store error share |
 | --- | --- | --- | --- | --- | --- |

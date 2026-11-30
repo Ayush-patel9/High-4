@@ -6,10 +6,12 @@ Problem ID 3 · Team High-4 · November 30, 2026
 
 ## Team members
 
+**Table. Team roster.** This identifies the four project contributors and their university roll numbers for the submission.
+
 | Name | Student ID |
 | --- | --- |
 | Harsh Kumar | BT2024008 |
-| Ayush Patel | BT2024008 |
+| Ayush Patel | BT2024054 |
 | Parth Malhotra | BT2024197 |
 | Sachin Nain | BT2024201 |
 
@@ -34,6 +36,8 @@ The final data guards reject duplicate series/date keys, null/nonfinite/negative
 ## 3. Column availability audit
 
 The complete original column sets are classified below. The final comparison uses only lagged target history and deterministic calendar values. Excluded source columns are documented to prevent accidental future use.
+
+**Table. Which information was available 14 days ahead.** We audited the original columns before building predictors so the model could be used at the decision date. The last column explains which fields support grouping, which become lagged inputs, and which were excluded because their future values were unavailable or unverified.
 
 | Dataset | Original column | Type | Treatment and reason |
 | --- | --- | --- | --- |
@@ -76,6 +80,8 @@ The fitted model is fixed during validation and test. Each day receives an as-of
 
 All seventeen predictors are identical across the two final panels. Calendar-date RANGE windows, partitioned by series, prevent row-position shifts across missing dates. All historical aggregation is completed before filtering output rows. Perturbation tests change future observations and verify that the prediction-date features remain unchanged.
 
+**Table. The final shared predictors.** We list the exact inputs and date windows so the reader can reproduce a forecast and verify its cutoff. Short and long averages let the model respond to recent changes and stable sales levels. The observed-day count distinguishes missing history from days of zero sales.
+
 | Predictor | Source and inclusive time range | Availability |
 | --- | --- | --- |
 | sales_lag_14d | Sales at t-14 | Latest permitted observation |
@@ -103,6 +109,8 @@ The earlier M5 reference used these 17 predictors plus an annual 15-day mean and
 ## 6. Models and fitting budget
 
 All eight final models see the same seeded 250,000-row sample of permitted training labels per dataset, ordered by series/date before seeded selection. Sampling and settings are fixed across datasets. This budget makes the classical models feasible, but does not measure each family's maximum possible accuracy. Predictions are clipped at zero. Trees use numeric calendar inputs consistently; the native M5 reference has its own categorical calendar treatment. Training sample WAPE is in-sample on the fitted subset, not the full training partition.
+
+**Table. The eight model configurations.** We compared a linear approach, individual and averaged trees, and several kinds of boosting on the same fitting records. Read the second column to see the purpose and settings of each configuration. This design limits differences in the comparison to model choices under a common data budget.
 
 | Model | Fixed configuration and motivation |
 | --- | --- |

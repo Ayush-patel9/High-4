@@ -56,6 +56,8 @@ We picked the California FOODS_3 subset because it matches the brief's individua
 
 ### What improved and what did not
 
+**Table. How the earlier M5 experiments changed.** We kept the same late validation dates so we could see which changes helped on a holiday-heavy block. The last column records the reason for each trial and its tradeoff. Round 3 lowered forecast error, while Round 1 had the lower stocking cost.
+
 | Earlier experiment | Latest M5 validation WAPE | What we learned |
 | --- | --- | --- |
 | 28-day moving average | 74.60% | Four weeks of history give a simple benchmark for noisy daily sales. |

@@ -12,3 +12,4 @@ __pycache__/
 !/models/m5_phase7/
 !/models/final/
 /dist/
+/.vercel/
