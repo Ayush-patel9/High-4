@@ -112,6 +112,9 @@ def main():
         text+=table(['Model','Train sample','Validation','Test','Test NSC q=y_hat','Operational NSC'],rows)
         text+=table(['Model','Test shortage','Test excess','Fit seconds','Test predict seconds','Model MB'],[
             [LABELS[k],f"{m['splits']['test']['shortage']:,.2f}",f"{m['splits']['test']['excess']:,.2f}",f"{m['training_seconds']:.2f}",f"{m['splits']['test']['inference_seconds']:.2f}",f"{m['model_bytes']/1048576:.3f}"] for k,m in d['models'].items()])
+        text+='The preceding shortage/excess totals use continuous q=y_hat. The following operational totals use the fixed quantity rule, nearest integer for M5 and continuous native sales units for Favorita. No test-based cost calibration is applied.\n\n'
+        text+=table(['Model','Operational shortage','Operational excess','Operational cost','Operational NSC'],[
+            [LABELS[k],f"{m['splits']['test']['operational_shortage']:,.2f}",f"{m['splits']['test']['operational_excess']:,.2f}",f"{2*m['splits']['test']['operational_shortage']+m['splits']['test']['operational_excess']:,.2f}",f"{m['splits']['test']['operational_nsc']:.4f}"] for k,m in d['models'].items()])
         text+=table(['Baseline','Validation WAPE','Test WAPE','Test NSC'],[
             [k.replace('_',' '),f"{v['validation']['wape']:.2%}",f"{v['test']['wape']:.2%}",f"{v['test']['nsc']:.4f}"] for k,v in d['baselines'].items()])
         winner=min(keys,key=lambda k:d['models'][k]['splits']['validation']['wape'])

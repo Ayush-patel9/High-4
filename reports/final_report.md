@@ -188,6 +188,19 @@ Training-fitted PCA retains 10 of 17 components, explaining 96.04% of the standa
 | XGBoost | 531,039.06 | 288,515.81 | 16.66 | 3.21 | 0.802 |
 | LightGBM L1 | 557,837.34 | 242,201.95 | 11.59 | 7.37 | 0.636 |
 
+The preceding shortage/excess totals use continuous q=y_hat. The following operational totals use the fixed quantity rule, nearest integer for M5 and continuous native sales units for Favorita. No test-based cost calibration is applied.
+
+| Model | Operational shortage | Operational excess | Operational cost | Operational NSC |
+| --- | --- | --- | --- | --- |
+| PCA + Ridge | 429,058.00 | 426,951.00 | 1,285,067.00 | 0.9699 |
+| Decision Tree | 449,534.00 | 395,785.00 | 1,294,853.00 | 0.9773 |
+| Random Forest | 431,442.00 | 392,584.00 | 1,255,468.00 | 0.9475 |
+| AdaBoost | 450,626.00 | 460,304.00 | 1,361,556.00 | 1.0276 |
+| Gradient Boosting | 523,153.00 | 309,257.00 | 1,355,563.00 | 1.0231 |
+| Histogram Gradient Boosting | 559,777.00 | 236,817.00 | 1,356,371.00 | 1.0237 |
+| XGBoost | 529,347.00 | 271,405.00 | 1,330,099.00 | 1.0039 |
+| LightGBM L1 | 559,906.00 | 237,124.00 | 1,356,936.00 | 1.0241 |
+
 | Baseline | Validation WAPE | Test WAPE | Test NSC |
 | --- | --- | --- | --- |
 | moving average | 74.60% | 65.14% | 1.0008 |
@@ -240,6 +253,19 @@ Training-fitted PCA retains 7 of 17 components, explaining 95.45% of the standar
 | Histogram Gradient Boosting | 4,934,443.27 | 3,794,350.77 | 13.00 | 2.60 | 0.429 |
 | XGBoost | 7,442,522.42 | 2,952,512.22 | 18.11 | 0.71 | 0.695 |
 | LightGBM L1 | 4,610,865.63 | 3,657,818.54 | 14.97 | 2.08 | 0.636 |
+
+The preceding shortage/excess totals use continuous q=y_hat. The following operational totals use the fixed quantity rule, nearest integer for M5 and continuous native sales units for Favorita. No test-based cost calibration is applied.
+
+| Model | Operational shortage | Operational excess | Operational cost | Operational NSC |
+| --- | --- | --- | --- | --- |
+| PCA + Ridge | 3,635,200.19 | 6,252,066.88 | 13,522,467.27 | 0.2422 |
+| Decision Tree | 4,218,630.22 | 5,130,428.71 | 13,567,689.15 | 0.2430 |
+| Random Forest | 3,859,864.78 | 4,549,252.72 | 12,268,982.28 | 0.2197 |
+| AdaBoost | 5,559,996.81 | 7,523,376.67 | 18,643,370.28 | 0.3339 |
+| Gradient Boosting | 8,778,958.13 | 2,431,311.68 | 19,989,227.93 | 0.3580 |
+| Histogram Gradient Boosting | 4,934,443.27 | 3,794,350.77 | 13,663,237.32 | 0.2447 |
+| XGBoost | 7,442,522.42 | 2,952,512.22 | 17,837,557.07 | 0.3194 |
+| LightGBM L1 | 4,610,865.63 | 3,657,818.54 | 12,879,549.80 | 0.2306 |
 
 | Baseline | Validation WAPE | Test WAPE | Test NSC |
 | --- | --- | --- | --- |

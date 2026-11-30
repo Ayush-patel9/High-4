@@ -23,11 +23,12 @@
     $('metrics').innerHTML=[['Forecast WAPE',pct(m.wape),'Series/day absolute error'],['Stocking NSC',dec(m.nsc),'Continuous q = y_hat'],['Mean observed sales',num(m.mean_sales),'Sales per scored row'],['Zero-sales rows',pct(m.zero_fraction),'Observed zeros retained']].map(([label,value,detail])=>`<article><p>${esc(label)}</p><strong>${esc(value)}</strong><small>${esc(detail)}</small></article>`).join('');
     const rows=Object.entries(d.models).map(([k,v])=>{const s=v.splits[split];return [labels[k],pct(v.splits.training_sample.wape),pct(v.splits.validation.wape),pct(v.splits.test.wape),dec(s.nsc),dec(s.operational_nsc),num(s.shortage),num(s.excess)];});
     $('comparison').innerHTML=table(['Model','Training sample','Validation','Test','NSC · selected split','Operational NSC','Shortage · q=y_hat','Excess · q=y_hat'],rows);
+    $('operational').innerHTML=table(['Model','Quantity rule','Shortage','Excess','Stock cost','NSC'],Object.entries(d.models).map(([k,v])=>{const s=v.splits[split];return [labels[k],s.stocking_policy,num(s.operational_shortage),num(s.operational_excess),num(2*s.operational_shortage+s.operational_excess),dec(s.operational_nsc)];}));
     if(split!=='training_sample')$('comparison').innerHTML+='<h3>Simple baselines · selected partition</h3>'+table(['Baseline','WAPE','NSC'],Object.entries(d.baselines).map(([k,v])=>[labels[k],pct(v[split].wape),dec(v[split].nsc)]));
     const daily=m.analysis?.date||[];
     $('chart').innerHTML=lineChart(daily);
     $('daily-table').innerHTML=table(['Date','Actual sales','Forecast sales','Row WAPE'],daily.map(r=>[r.group,num(r.actual_units),num(r.predicted_sales),pct(r.wape)]));
-    const efficiency=Object.entries(d.models).map(([k,v])=>[labels[k],num(v.training_seconds),num(v.splits[split].inference_seconds),num(v.model_bytes/1048576),pct(v.splits[split].wape)]);
+    const efficiency=Object.entries(d.models).map(([k,v])=>[labels[k],num(v.training_seconds),num(v.splits[split].inference_seconds),(v.model_bytes/1048576).toFixed(3),pct(v.splits[split].wape)]);
     $('efficiency-table').innerHTML=table(['Model','Fit seconds','Predict seconds','Model MB','WAPE'],efficiency);
     const max=Math.max(...Object.values(d.models).map(v=>v.training_seconds));
     $('efficiency').innerHTML='<svg viewBox="0 0 600 255" role="img" aria-label="Fit seconds by model">'+Object.entries(d.models).map(([k,v],i)=>`<text x="0" y="${20+i*29}" font-size="11">${esc(labels[k])}</text><rect x="190" y="${8+i*29}" width="${340*v.training_seconds/max}" height="16" rx="3" fill="#63856b"/>`).join('')+'</svg>';
