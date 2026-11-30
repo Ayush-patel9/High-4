@@ -1,5 +1,8 @@
 # Where the forecasts miss and what that costs
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 The latest development block covers 138,054 product–store days from November 28, 2015 through January 8, 2016. The stores recorded 267,839 units sold. The model was fitted through November 14, the first forecast cutoff. This block also informed feature selection, so these are development results. [Phase 7 validation scores](../models/m5_phase7/validation_report.json)
 
 ## Forecast errors

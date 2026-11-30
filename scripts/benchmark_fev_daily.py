@@ -9,14 +9,14 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-from benchmark_m5_rubric import MODEL_NAMES, SEED, TRAIN_CAP, UNDERAGE_COST, OVERAGE_COST, fit_predict
+from benchmark_retail_models import MODEL_NAMES, SEED, TRAIN_CAP, UNDERAGE_COST, OVERAGE_COST, fit_predict
 from build_fev_daily_features import CALENDAR as CALENDAR_FEATURES
 from train_m5_models import point_metrics, stocking_metrics
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "fev_daily_development_v2"
-DEFAULT_OUTPUT = ROOT / "models" / "m5_accuracy_improvement" / "rubric_multi_dataset_v1"
+DEFAULT_OUTPUT = ROOT / "models" / "m5_accuracy_improvement" / "comparison_multi_dataset_v1"
 TARGET_FEATURES = [
     "sales_lag_14d", "sales_lag_21d", "sales_lag_28d", "sales_lag_42d", "sales_lag_56d",
     "sales_lag_364d", "sales_mean_7d", "sales_mean_28d", "sales_mean_56d", "sales_std_28d",
@@ -98,8 +98,8 @@ def run_dataset(db, data_root, spec, output, train_cap):
             save = artifact_tmp if feature_set == "full" else None
             print(f"{spec['name']}: fit {key} [{feature_set}] on {len(sampled):,} rows", flush=True)
             prediction, _, efficiency = fit_predict(name, x_train, y_train, x_valid, selected, save_path=save)
-            metrics = point_metrics(y_valid, prediction)
-            policy = stocking_metrics(y_valid, prediction, UNDERAGE_COST, OVERAGE_COST)
+            metrics = point_metrics(y_valid, prediction, allow_fractional=True)
+            policy = stocking_metrics(y_valid, prediction, UNDERAGE_COST, OVERAGE_COST, allow_fractional=True)
             row = {"name": name, "family": name, "feature_set": feature_set, **metrics,
                    "signed_bias_ratio": float((prediction.sum() - y_valid.sum()) / y_valid.sum()),
                    "provisional_nsc": policy["nsc"], **efficiency}
@@ -159,7 +159,7 @@ def main():
         datasets = {name: run_dataset(db, data_root, spec, output, args.train_cap)
                     for name, spec in manifest["datasets"].items()}
     report = {
-        "purpose": "Course rubric comparison across two recommended FEV daily retail datasets",
+        "purpose": "Course comparison comparison across two recommended FEV daily retail datasets",
         "protocol": manifest["protocol"], "forecast_lead_days": manifest["forecast_lead_days"],
         "validation_days": manifest["validation_days"], "training_sample_seed": SEED,
         "training_rows_cap": args.train_cap,
@@ -168,7 +168,7 @@ def main():
         "features": manifest["datasets"]["m5"]["feature_names"],
         "holdout_accessed": False,
         "stocking_cost_assumption": {"underage_cost": UNDERAGE_COST, "overage_cost": OVERAGE_COST,
-                                     "status": "provisional; confirm assignment cost weights"},
+                                     "status": "Documented project assumption: shortage 2, excess 1"},
         "datasets": datasets,
     }
     (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")

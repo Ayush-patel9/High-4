@@ -1,87 +1,32 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#192d23">
-  <title>High-4 | Stock Planning</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23234e39'/%3E%3Cpath d='M5 18v-4h3v4H5Zm5 0v-7h3v7h-3Zm5 0V6h3v12h-3Z' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="validation-data.js"></script>
-  <script defer src="model-comparison-data.js"></script>
-  <script defer src="rubric-benchmark-data.js"></script>
-  <script defer src="app.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#192d23"><title>High-4 · Retail stock planning</title>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="final.css">
+  <script defer src="final-data.js"></script><script defer src="final.js"></script>
 </head>
 <body>
-  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="icon-mark" viewBox="0 0 24 24"><path d="M3 20v-5h4v5H3Zm7 0V9h4v11h-4Zm7 0V3h4v17h-4Z" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
-    <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16"/></symbol>
-    <symbol id="icon-store" viewBox="0 0 24 24"><path d="M5 11v9h14v-9M3 11l2-6h14l2 6H3Zm7 9v-5h4v5"/></symbol>
-    <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></symbol>
-  </svg>
-  <a class="skip-link" href="#content">Skip to content</a>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="#overview" aria-label="High-4 overview">
-        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-mark"/></svg></span>
-        High-4
-      </a>
-      <nav class="navigation" aria-label="Dashboard">
-        <a href="#overview" data-view="overview" aria-current="page">Overview</a>
-        <a href="#errors" data-view="errors">Error analysis</a>
-        <a href="#policies" data-view="policies">Stock policies</a>
-        <a href="#models" data-view="models">Models</a>
-        <a href="benchmarks.html">Benchmarks</a>
-      </nav>
-      <span class="dataset-name">Walmart M5 <span aria-hidden="true">/</span> <strong>FOODS_3</strong></span>
-    </div>
-  </header>
-
-  <main id="content" class="workspace" tabindex="-1">
-    <div class="page-heading">
-      <div>
-        <p class="eyebrow">Development validation</p>
-        <h1 id="page-title">Stock planning</h1>
-        <p id="page-context" class="page-context"></p>
-      </div>
-      <button id="export" class="button button-primary" type="button" disabled>
-        <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Export CSV
-      </button>
-    </div>
-
-    <div id="filters" class="filters" role="group" aria-label="Dashboard filters">
-      <div class="filter">
-        <svg class="icon" aria-hidden="true"><use href="#icon-store"/></svg>
-        <label for="store">Store</label>
-        <select id="store" disabled><option value="all">All stores</option></select>
-      </div>
-      <div class="filter">
-        <svg class="icon" aria-hidden="true"><use href="#icon-calendar"/></svg>
-        <label for="period">Period</label>
-        <select id="period" disabled>
-          <option value="all">Full window</option>
-          <option value="14">Last 14 days</option>
-          <option value="7">Last 7 days</option>
-          <option value="custom">Custom dates</option>
-        </select>
-      </div>
-      <button id="reset-filters" class="button button-quiet" type="button" hidden>
-        <svg class="icon" aria-hidden="true"><use href="#icon-reset"/></svg> Reset filters
-      </button>
-      <span id="date-range" class="date-range"></span>
-    </div>
-    <form id="custom-dates" class="date-form" hidden>
-      <label for="date-start">From <input id="date-start" type="date" required></label>
-      <label for="date-end">To <input id="date-end" type="date" required></label>
-      <button class="button button-secondary" type="submit">Apply dates</button>
-    </form>
-
-    <noscript><p class="panel message">Enable JavaScript to view the dashboard.</p></noscript>
-    <div id="load-error" class="panel message" role="alert" hidden>Validation data is unavailable.</div>
-    <div id="view"></div>
-    <span id="announcement" class="sr-only" aria-live="polite"></span>
-    <footer class="workspace-footer"><span>California stores · FOODS_3</span><span id="forecast-lead"></span></footer>
-  </main>
-</body>
-</html>
+<a class="skip-link" href="#results">Skip to results</a>
+<header class="site-header"><div class="header-inner">
+  <a class="brand" href="index.html">High-4 <span class="brand-sub">Retail stock planning</span></a>
+  <nav class="navigation" aria-label="Project"><a href="index.html" aria-current="page">Final comparison</a><a href="experiments.html">Experiments</a><a href="m5-development.html">M5 diagnostics</a><a href="../reports/final_report.pdf">Report PDF</a></nav>
+</div></header>
+<main class="workspace" id="results" tabindex="-1">
+  <div class="page-heading"><div><p class="eyebrow">Two datasets · 14-day decisions</p><h1>Forecast demand. Understand stock cost.</h1><p class="page-context">A consistent comparison of eight model families, with saved predictions and traceable results.</p></div><button class="button button-primary" id="download">Export comparison CSV</button></div>
+  <p class="status-banner">Test periods have already been observed. These fixed-recipe comparisons are descriptive; no claim of a fresh blind test is made. Forecast WAPE is computed on individual series/day errors.</p>
+  <div class="filters final-filters">
+    <label>Dataset<select id="dataset"><option value="m5">Walmart M5 · CA FOODS_3</option><option value="favorita">Favorita · 40% of store/family series</option></select></label>
+    <label>Partition<select id="split"><option value="test">Test</option><option value="validation">Validation</option><option value="training_sample">Training sample · in sample</option></select></label>
+    <label>Inspect model<select id="model"></select></label>
+  </div>
+  <p id="context" class="page-context" aria-live="polite"></p><div id="metrics" class="metrics final-metrics"></div>
+  <section class="panel"><h2>All models, same recipe</h2><p class="panel-subtitle">Same 17 predictors and a shared 250,000-row training sample per dataset. PCA is followed by Ridge regression. Lower WAPE and NSC are better.</p><div class="table-scroll" id="comparison"></div><p class="panel-note">NSC = (2 × shortage + excess) / observed sales. The 2:1 costs are an explicit project assumption. Continuous q = y_hat is always shown. M5 operational q uses fixed nearest-integer rounding; Favorita retains fractional sales units.</p></section>
+  <div class="final-grid"><section class="panel"><h2>Actual and predicted sales</h2><p class="panel-subtitle">Daily totals communicate trends. They do not replace the series/day WAPE calculation.</p><div id="chart"></div><p class="chart-key"><span>● Actual</span> <span class="rust">● Forecast</span></p><details><summary>Daily observations</summary><div class="table-scroll" id="daily-table"></div></details></section>
+  <section class="panel"><h2>Accuracy and computation</h2><p class="panel-subtitle">Fit time and serialized size were measured on this machine. Training is measured once per model.</p><div id="efficiency"></div><div class="table-scroll" id="efficiency-table"></div></section></div>
+  <section class="panel"><div class="final-section-heading"><div><h2>Where errors occur</h2><p class="panel-subtitle">Volume and zero-frequency groups are defined from fitting history only. Undefined WAPE is shown as a dash.</p></div><label>Group by<select id="group"><option value="volume">Training sales volume</option><option value="sparsity">Training zero-sales frequency</option><option value="store_id">Store</option></select></label></div><div class="table-scroll" id="errors"></div></section>
+  <section class="panel"><h2>Forecast calibration</h2><p class="panel-subtitle">Ten equal-count bins ordered by forecast. These summaries describe predictions and do not adjust them.</p><div id="calibration"></div></section>
+  <section class="panel"><h2>How to interpret the comparison</h2><p>M5 predicts individual product/store/day sales. Favorita predicts store/family/day sales, which aggregate many products. Different sales scales, intermittency and dates mean their WAPE percentages are not a controlled test of dataset quality. The M5 full-data reference and ensemble runs are separate experiments with different training budgets and features.</p><p><a href="experiments.html">Explore earlier experiments and model variants →</a> · <a href="../reports/final_report.md">Read the full methodology and limitations</a></p></section>
+  <p id="missing" hidden>The generated results bundle is missing. Run python scripts/build_submission.py after the final comparison completes.</p>
+</main><footer class="final-footer">High-4 · Measured results, explicit assumptions, reproducible experiments</footer>
+</body></html>

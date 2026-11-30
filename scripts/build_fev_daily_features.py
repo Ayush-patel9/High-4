@@ -44,10 +44,11 @@ def build_one(db, root, spec):
     projections = ",\n".join(f"({expr[name]})::DOUBLE AS {name}" for name in FEATURES)
     db.sql(f"""
         COPY (
-            SELECT series_id, store_id, date, units_sold, {projections}
-            FROM daily_panel
-            WHERE date <= DATE '{end}'
-              AND (date <= DATE '{cutoff}' OR date BETWEEN DATE '{start}' AND DATE '{end}')
+            SELECT * FROM (
+                SELECT series_id, store_id, date, units_sold, {projections}
+                FROM daily_panel WHERE date <= DATE '{end}'
+            ) complete_history
+            WHERE date <= DATE '{cutoff}' OR date BETWEEN DATE '{start}' AND DATE '{end}'
             ORDER BY series_id, date
         ) TO '{str(output).replace(chr(92), '/')}' (FORMAT PARQUET, COMPRESSION ZSTD)
     """)

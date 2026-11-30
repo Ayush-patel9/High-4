@@ -1,5 +1,8 @@
 # M5-only benchmark using the frozen Phase 7 feature list
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 This is a supplementary M5-only benchmark using the frozen 21-feature M5 list. For the course’s final cross-dataset model comparison, use the shared 17-feature M5/Favorita results in [`fev_multi_dataset_benchmark.md`](fev_multi_dataset_benchmark.md). The shared pipeline is required to compare more than one dataset consistently; the M5-only run remains useful for examining its richer predictors.
 
 ## Method
@@ -23,7 +26,7 @@ PCA is paired with Ridge regression because PCA transforms predictors but does n
 | Decision Tree | 76.47% | 3.5 | 0.02 | 165,666 |
 | AdaBoost | 82.93% | 60.0 | 0.46 | 71,341 |
 
-LightGBM leads this shared-sample comparison, with Histogram Gradient Boosting within 0.13 percentage points. The established full-data Phase 7 reference scored 64.64% on the same validation window, and the development-selected Round 3 ensemble scored 63.41%. The sample-trained rubric winner therefore does not replace the existing accuracy candidate. The comparison is for model-family coverage, not a claimed accuracy improvement.
+LightGBM leads this shared-sample comparison, with Histogram Gradient Boosting within 0.13 percentage points. The established full-data Phase 7 reference scored 64.64% on the same validation window, and the development-selected Round 3 ensemble scored 63.41%. The sample-trained comparison winner therefore does not replace the existing accuracy candidate. The comparison is for model-family coverage, not a claimed accuracy improvement.
 
 ## Selected analysis A: feature ablation
 
@@ -59,10 +62,10 @@ The brief permits one to three daily FEV datasets. A single M5 dataset is valid 
 ## Reproduction
 
 ```sh
-python scripts/benchmark_m5_rubric.py
-python scripts/train_m5_rubric_winner.py
-python scripts/reanalyze_m5_rubric_errors.py
-python scripts/export_m5_rubric_dashboard.py
+python scripts/benchmark_retail_models.py
+python scripts/save_m5_comparison_model.py
+python scripts/reanalyze_m5_comparison_errors.py
+python scripts/export_development_comparison.py
 ```
 
-The machine-readable development report, validation predictions, model card, and saved LightGBM sample model are stored under the ignored `models/m5_accuracy_improvement/rubric_benchmark_v3/` directory. The dashboard bundle is generated from that report; it contains only development validation results used for display.
+The machine-readable development report, validation predictions, model card, and saved LightGBM sample model are stored under the ignored `models/m5_accuracy_improvement/comparison_benchmark_v3/` directory. The dashboard bundle is generated from that report; it contains only development validation results used for display.

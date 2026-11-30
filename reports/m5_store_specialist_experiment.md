@@ -1,5 +1,8 @@
 # Per-store LightGBM specialist experiment
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 ## Method
 
 This M5-only experiment compared the pooled LightGBM reference with a per-store LightGBM specialist and a simple weekday baseline. It used six chronological 42-day development folds, 14-day forecast cutoffs, and leave-one-fold-out blend selection. The run used the M5-only combined profile with `--profile store_specialist --seasonal-folds --holiday-fallback`; planned prices remained excluded. The reserved M5 holdout was not read.

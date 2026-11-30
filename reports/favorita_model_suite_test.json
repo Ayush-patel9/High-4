@@ -31,7 +31,7 @@
     "is_christmas_day"
   ],
   "feature_protocol": "Same 21 cutoff-safe sales-history/calendar predictors as the fixed LightGBM transfer check; realized promotion, oil, and holiday covariates excluded.",
-  "model_settings": "Unchanged settings from scripts/benchmark_m5_rubric.py.",
+  "model_settings": "Unchanged settings from scripts/benchmark_retail_models.py.",
   "test_protocol": "Fit on eligible rows through 2017-01-03 only. Test forecasts use observed sales history through each target date minus 14 days. No tuning or model selection on the test labels.",
   "stocking_cost_assumption": {
     "underage_cost": 2.0,
@@ -192,5 +192,5 @@
   "test_rows": 106808,
   "excluded_test_rows": 0,
   "test_predictions_file": "test_predictions.parquet",
-  "note": "Model-family LightGBM uses the project rubric benchmark settings and 250,000-row cap; the teammate's separate reference LightGBM used its own 63-leaf configuration on all 925,248 available training rows, so its score is not expected to match exactly."
+  "note": "Model-family LightGBM uses the project comparison benchmark settings and 250,000-row cap; the teammate's separate reference LightGBM used its own 63-leaf configuration on all 925,248 available training rows, so its score is not expected to match exactly."
 }

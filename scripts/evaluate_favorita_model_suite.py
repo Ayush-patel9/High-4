@@ -2,7 +2,7 @@
 
 Uses the same deterministic 40% series subset, 14-day feature recipe, temporal
 boundaries, and test rows as the retail-transfer-check branch. Model settings
-come unchanged from the project rubric benchmark; a shared 250,000-row training
+come unchanged from the project comparison benchmark; a shared 250,000-row training
 sample keeps the eight model-family comparison within the established protocol.
 """
 
@@ -56,7 +56,7 @@ FEATURE_COLUMNS = [
 
 
 def estimator(name):
-    """Return a model with the project's fixed rubric-benchmark settings."""
+    """Return a model with the project's fixed comparison-benchmark settings."""
     if name == "pca_ridge":
         return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(),
                              PCA(n_components=0.95, svd_solver="full", random_state=SEED),
@@ -149,7 +149,7 @@ def main():
         "training_sampling": "One deterministic uniform sample shared by every estimator.",
         "feature_columns": FEATURE_COLUMNS,
         "feature_protocol": "Same 21 cutoff-safe sales-history/calendar predictors as the fixed LightGBM transfer check; realized promotion, oil, and holiday covariates excluded.",
-        "model_settings": "Unchanged settings from scripts/benchmark_m5_rubric.py.",
+        "model_settings": "Unchanged settings from scripts/benchmark_retail_models.py.",
         "test_protocol": "Fit on eligible rows through 2017-01-03 only. Test forecasts use observed sales history through each target date minus 14 days. No tuning or model selection on the test labels.",
         "stocking_cost_assumption": {"underage_cost": UNDERAGE_COST, "overage_cost": OVERAGE_COST,
                                      "status": "Provisional project convention; 2:1 costs."},
@@ -248,7 +248,7 @@ def main():
                                                   FEATURE_COLUMNS)
             if prediction.shape != y_test.shape or not np.isfinite(prediction).all():
                 raise ValueError(f"Invalid predictions from {name}")
-            policy = stocking_metrics(y_test, prediction, UNDERAGE_COST, OVERAGE_COST)
+            policy = stocking_metrics(y_test, prediction, UNDERAGE_COST, OVERAGE_COST, allow_fractional=True)
             actual_sales = float(y_test.sum())
             absolute_error = float(np.abs(y_test - prediction).sum())
             record = {
@@ -276,7 +276,7 @@ def main():
         predictions_file = output / "test_predictions.parquet"
         db.from_df(predictions).write_parquet(str(predictions_file), compression="zstd")
         report["test_predictions_file"] = predictions_file.name
-        report["note"] = ("Model-family LightGBM uses the project rubric benchmark settings and 250,000-row cap; "
+        report["note"] = ("Model-family LightGBM uses the project comparison benchmark settings and 250,000-row cap; "
                           "the teammate's separate reference LightGBM used its own 63-leaf configuration on all "
                           "925,248 available training rows, so its score is not expected to match exactly.")
         (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")

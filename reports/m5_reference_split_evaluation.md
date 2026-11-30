@@ -1,5 +1,8 @@
 # Fixed LightGBM reference evaluation
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 On November 29, 2026, the user explicitly requested training, validation and final-test WAPE for LightGBM. This evaluation opens the previously reserved holdout. No training, hyperparameter selection, predictor changes or stocking-policy selection was performed using test outcomes.
 
 The same saved Phase 7 point model, fitted through November 14, 2015, was used on all three partitions. The source checksum and frozen predictor provenance were verified before scoring. Validation exactly reproduces the committed reference result. The model checksum and full-precision metric totals are in [the machine-readable report](m5_reference_split_evaluation.json).
@@ -18,7 +21,7 @@ WAPE is total absolute error divided by total sales, computed at product/store/d
 
 Test WAPE is only 0.1129 percentage points above training WAPE. This does not show a large training-to-test overfitting gap. Training WAPE is still high, so overfitting alone cannot explain the error. This comparison cannot establish an irreducible-error bound or rule out underfitting and missing useful predictors. Validation has more zero-sales rows and lower average sales, making a fixed absolute error a larger percentage. Differences in sales mix and seasonality also matter.
 
-The dataset is not shown to be corrupt by this score. WAPE of 60% does not mean that 60% of predictions are wrong or that model accuracy is 40%. For validation, mean absolute error is about 1.25 units while mean sales are 1.94 units, producing WAPE around 64.64%. A 10% WAPE would require mean absolute error of approximately 0.194 units at this grain. See [the broader accuracy audit](forecast_accuracy_review.md) for lag checks, aggregation effects and forecast bias.
+The dataset is not shown to be corrupt by this score. WAPE of 60% does not mean that 60% of predictions are wrong or that model accuracy is 40%. For validation, mean absolute error is about 1.25 units while mean sales are 1.94 units, producing WAPE around 64.64%. A 10% WAPE would require mean absolute error of approximately 0.194 units at this grain. See [the broader accuracy audit](forecast_accuracy_analysis.md) for lag checks, aggregation effects and forecast bias.
 
 ## Dataset provenance
 

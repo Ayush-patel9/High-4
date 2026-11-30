@@ -1,4 +1,9 @@
-# Shared course benchmark: M5 and Favorita daily data
+# Superseded development comparison
+
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
+**Status: invalid for final model comparison.** This historical run filtered embargo-gap rows before computing SQL window features. That removed permitted lag/rolling history. Its numbers below are retained as an experiment record only. The corrected shared-feature rerun is reported in [final_report.md](final_report.md).
 
 ## Dataset choice and protocol
 
@@ -81,8 +86,8 @@ Then prepare and benchmark both datasets:
 ```sh
 python scripts/prepare_fev_daily_development.py --output-dir data/fev_daily_development_run
 python scripts/build_fev_daily_features.py --data-dir data/fev_daily_development_run
-python scripts/benchmark_fev_daily.py --data-dir data/fev_daily_development_run --output-dir models/m5_accuracy_improvement/rubric_multi_dataset_run
-python scripts/export_m5_rubric_dashboard.py --input-report models/m5_accuracy_improvement/rubric_multi_dataset_run/report.json
+python scripts/benchmark_fev_daily.py --data-dir data/fev_daily_development_run --output-dir models/m5_accuracy_improvement/comparison_multi_dataset_run
+python scripts/export_development_comparison.py --input-report models/m5_accuracy_improvement/comparison_multi_dataset_run/report.json
 ```
 
 The current local source is the recommended Hugging Face FEV daily parquet. Generated panels, predictions, and model artifacts are under ignored `data/` and `models/` directories. The exported dashboard bundle contains development validation summaries only.

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#192d23">
+  <title>High-4 | Stock Planning</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23234e39'/%3E%3Cpath d='M5 18v-4h3v4H5Zm5 0v-7h3v7h-3Zm5 0V6h3v12h-3Z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="validation-data.js"></script>
+  <script defer src="model-comparison-data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-mark" viewBox="0 0 24 24"><path d="M3 20v-5h4v5H3Zm7 0V9h4v11h-4Zm7 0V3h4v17h-4Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16"/></symbol>
+    <symbol id="icon-store" viewBox="0 0 24 24"><path d="M5 11v9h14v-9M3 11l2-6h14l2 6H3Zm7 9v-5h4v5"/></symbol>
+    <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></symbol>
+  </svg>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#overview" aria-label="High-4 overview">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-mark"/></svg></span>
+        High-4
+      </a>
+      <nav class="navigation" aria-label="Dashboard"><a href="index.html">Final results</a>
+        <a href="#overview" data-view="overview" aria-current="page">Overview</a>
+        <a href="#errors" data-view="errors">Error analysis</a>
+        <a href="#policies" data-view="policies">Stock policies</a>
+        <a href="#models" data-view="models">Models</a>
+        <a href="benchmarks.html">Benchmarks</a>
+      </nav>
+      <span class="dataset-name">Walmart M5 <span aria-hidden="true">/</span> <strong>FOODS_3</strong></span>
+    </div>
+  </header>
+
+  <main id="content" class="workspace" tabindex="-1">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Development validation</p>
+        <h1 id="page-title">Stock planning</h1>
+        <p id="page-context" class="page-context"></p>
+      </div>
+      <button id="export" class="button button-primary" type="button" disabled>
+        <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Export CSV
+      </button>
+    </div>
+
+    <div id="filters" class="filters" role="group" aria-label="Dashboard filters">
+      <div class="filter">
+        <svg class="icon" aria-hidden="true"><use href="#icon-store"/></svg>
+        <label for="store">Store</label>
+        <select id="store" disabled><option value="all">All stores</option></select>
+      </div>
+      <div class="filter">
+        <svg class="icon" aria-hidden="true"><use href="#icon-calendar"/></svg>
+        <label for="period">Period</label>
+        <select id="period" disabled>
+          <option value="all">Full window</option>
+          <option value="14">Last 14 days</option>
+          <option value="7">Last 7 days</option>
+          <option value="custom">Custom dates</option>
+        </select>
+      </div>
+      <button id="reset-filters" class="button button-quiet" type="button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-reset"/></svg> Reset filters
+      </button>
+      <span id="date-range" class="date-range"></span>
+    </div>
+    <form id="custom-dates" class="date-form" hidden>
+      <label for="date-start">From <input id="date-start" type="date" required></label>
+      <label for="date-end">To <input id="date-end" type="date" required></label>
+      <button class="button button-secondary" type="submit">Apply dates</button>
+    </form>
+
+    <noscript><p class="panel message">Enable JavaScript to view the dashboard.</p></noscript>
+    <div id="load-error" class="panel message" role="alert" hidden>Validation data is unavailable.</div>
+    <div id="view"></div>
+    <span id="announcement" class="sr-only" aria-live="polite"></span>
+    <footer class="workspace-footer"><span>California stores · FOODS_3</span><span id="forecast-lead"></span></footer>
+  </main>
+</body>
+</html>

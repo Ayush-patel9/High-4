@@ -7,7 +7,7 @@ from pathlib import Path
 import duckdb
 import numpy as np
 
-from benchmark_m5_rubric import DEFAULT_OUTPUT, SEED, TRAIN_CAP, fit_predict
+from benchmark_retail_models import DEFAULT_OUTPUT, SEED, TRAIN_CAP, fit_predict
 from train_m5_models import FEATURE_DIR, FROZEN_FEATURES, point_metrics
 
 

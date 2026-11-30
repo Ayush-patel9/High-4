@@ -9,35 +9,35 @@ DEFAULT_UNDERAGE_COST = 2.0
 DEFAULT_OVERAGE_COST = 1.0
 
 
-def paired_values(actual, forecast):
+def paired_values(actual, forecast, *, allow_fractional=False):
     actual = np.asarray(actual, dtype=np.float64)
     forecast = np.asarray(forecast, dtype=np.float64)
     if actual.ndim != 1 or forecast.shape != actual.shape or not actual.size:
         raise ValueError("Expected nonempty, aligned one-dimensional arrays")
     if not np.isfinite(actual).all() or not np.isfinite(forecast).all():
         raise ValueError("Metrics require finite values")
-    if (actual < 0).any() or (forecast < 0).any() or (actual != np.floor(actual)).any():
+    if (actual < 0).any() or (forecast < 0).any() or (not allow_fractional and (actual != np.floor(actual)).any()):
         raise ValueError("Sales must be nonnegative whole units and predictions nonnegative")
     return actual, forecast
 
 
-def point_metrics(actual, predicted):
-    actual, predicted = paired_values(actual, predicted)
-    actual_units = int(actual.sum())
+def point_metrics(actual, predicted, *, allow_fractional=False):
+    actual, predicted = paired_values(actual, predicted, allow_fractional=allow_fractional)
+    actual_units = float(actual.sum()) if allow_fractional else int(actual.sum())
     error = float(np.abs(actual - predicted).sum())
     return {"absolute_error": error, "actual_units": actual_units,
             "wape": error / actual_units if actual_units else None}
 
 
 def stocking_metrics(actual, quantity, underage_cost=DEFAULT_UNDERAGE_COST,
-                     overage_cost=DEFAULT_OVERAGE_COST):
-    actual, quantity = paired_values(actual, quantity)
+                     overage_cost=DEFAULT_OVERAGE_COST, *, allow_fractional=False):
+    actual, quantity = paired_values(actual, quantity, allow_fractional=allow_fractional)
     costs = (underage_cost, overage_cost)
     if not all(math.isfinite(cost) and cost > 0 for cost in costs):
         raise ValueError("Unit costs must be positive finite numbers")
     shortage = float(np.maximum(actual - quantity, 0).sum())
     excess = float(np.maximum(quantity - actual, 0).sum())
-    actual_units = int(actual.sum())
+    actual_units = float(actual.sum()) if allow_fractional else int(actual.sum())
     cost = underage_cost * shortage + overage_cost * excess
     if not math.isfinite(cost):
         raise ValueError("Stocking cost overflowed")

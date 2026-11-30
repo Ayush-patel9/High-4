@@ -3,7 +3,6 @@
 
   const data = window.HIGH4_VALIDATION;
   const modelComparison = window.HIGH4_MODEL_COMPARISON;
-  const rubricBenchmark = window.HIGH4_RUBRIC_BENCHMARK;
   const byId = (id) => document.getElementById(id);
   if (!data?.days?.length) {
     byId("load-error").hidden = false;
@@ -376,8 +375,7 @@
       ${latestWindow ? accuracyAuditPanel(modelComparison.accuracyAudit) : ""}
       <p class="model-note">Earlier feature work used the latest block.
         <a href="../reports/m5_ensemble_results.md">Read the experiment report</a></p>
-      ${rubricBenchmarkSection()}`;
-    wireRubricBenchmarkControls(content);
+      `;
     for (const button of content.querySelectorAll("[data-model-window]")) {
       button.addEventListener("click", () => {
         modelWindow = button.dataset.modelWindow;
@@ -400,102 +398,7 @@
       scorePercent.format(audit.rowWape) + ' WAPE. Aggregating the same forecasts to all-store daily totals gives ' +
       scorePercent.format(audit.dailyWape) + '; row-level WAPE remains the primary score.</p>' +
       table("Reference stocking-policy audit", ["Policy", "Latest development NSC"], rows) +
-      '<p class="panel-note">Rounding was selected on earlier development windows. Costs use shortage 2 and excess 1. These policies apply to the reference models and remain development results. <a href="../reports/forecast_accuracy_review.md">Read the audit</a></p>');
-  }
-
-  function rubricBenchmarkSection() {
-    if (!rubricBenchmark?.datasets) return "";
-    const datasets = Object.entries(rubricBenchmark.datasets);
-    const options = datasets.map(([key, dataset]) =>
-      `<option value="${key}">${key === "m5" ? "M5 · " : "Favorita · "}${dataset.config}</option>`).join("");
-    return `<section class="rubric-benchmark">
-      <h2>Course benchmark suite</h2>
-      <p class="panel-note">Both daily FEV datasets use the same 17 lag, rolling-demand, and calendar predictors, training-sample cap, model settings, 14-day cutoff, metrics, and analysis methods. Target-date promotions and realized oil prices are excluded. The reserved holdout for each dataset was not materialized or accessed.</p>
-      <div class="filter"><label for="benchmark-dataset">Dataset</label><select id="benchmark-dataset">${options}</select></div>
-      <div id="benchmark-dataset-content"></div>
-    </section>`;
-  }
-
-  function rubricDatasetHtml(datasetKey) {
-    const dataset = rubricBenchmark.datasets[datasetKey];
-    const entries = Object.values(dataset.models).sort((a, b) => a.wape - b.wape);
-    const scoreRows = entries.map((model) => `<tr><th scope="row">${model.name.replaceAll("_", " ")}</th>
-      <td>${scorePercent.format(model.wape)}</td><td>${signedPercent(model.signed_bias_ratio)}</td>
-      <td>${model.provisional_nsc.toFixed(4)}</td></tr>`).join("");
-    const ablationRows = entries.map((model) => {
-      const without = dataset.feature_ablation.results[model.family];
-      const delta = without ? (without.wape - model.wape) * 100 : NaN;
-      return `<tr><th scope="row">${model.name.replaceAll("_", " ")}</th>
-        <td>${scorePercent.format(model.wape)}</td><td>${without ? scorePercent.format(without.wape) : "—"}</td>
-        <td>${Number.isFinite(delta) ? `${scorePoints.format(delta)} pp` : "—"}</td></tr>`;
-    }).join("");
-    const efficiencyRows = entries.map((model) => `<tr><th scope="row">${model.name.replaceAll("_", " ")}</th>
-      <td>${model.training_seconds.toFixed(1)} s</td><td>${model.inference_seconds.toFixed(2)} s</td>
-      <td>${number.format(model.model_bytes)}</td></tr>`).join("");
-    const wapeScale = Math.max(...entries.map((model) => model.wape));
-    const wapeChart = entries.map((model) => `<div class="forecast-row ${model.name === dataset.best_sample_model ? "is-point" : ""}">
-      <span>${model.name.replaceAll("_", " ")}</span><strong>${scorePercent.format(model.wape)}</strong>
-      <div class="track" aria-hidden="true"><span style="width:${100 * model.wape / wapeScale}%"></span></div></div>`).join("");
-    const timeScale = Math.max(...entries.map((model) => model.training_seconds));
-    const timeChart = [...entries].sort((a, b) => a.training_seconds - b.training_seconds).map((model) =>
-      `<div class="forecast-row"><span>${model.name.replaceAll("_", " ")}</span><strong>${model.training_seconds.toFixed(1)} s</strong>
-        <div class="track" aria-hidden="true"><span style="width:${100 * model.training_seconds / timeScale}%"></span></div></div>`).join("");
-    const modelOptions = entries.map((model) => `<option value="${model.family}">${model.name.replaceAll("_", " ")}</option>`).join("");
-    return `<p class="panel-note">Validation ${dataset.validation_start} to ${dataset.validation_end}. Fit cutoff: ${dataset.training_cutoff}. ${number.format(dataset.training_rows_used)} of ${number.format(dataset.training_rows_available)} eligible training rows per model. Best sample model: <strong>${dataset.best_sample_model.replaceAll("_", " ")}</strong>.</p>
-      <div class="grid model-grid">
-        ${panel("Required model comparison", table("Course model benchmark",
-          ["Model", "WAPE", "Bias", "Provisional NSC"], scoreRows))}
-        ${panel("WAPE by model", `<div class="forecast-list">${wapeChart}</div>`, "Lower is better")}
-        ${panel("Feature analysis: calendar ablation", table("Calendar feature ablation",
-          ["Model", "All features", "Without calendar", "WAPE change"], ablationRows),
-          "Calendar predictors removed; positive change means WAPE worsened")}
-      </div>
-      ${panel("Model efficiency", table("Model efficiency comparison",
-        ["Model", "Training time", "Inference time", "Serialized size (bytes)"], efficiencyRows),
-        "Measured on the same row sample and validation block")}
-      ${panel("Training-time comparison", `<div class="forecast-list">${timeChart}</div>`, "Lower is faster")}
-      <div class="panel">
-        <div class="model-toolbar"><div><h3>Prediction error analysis</h3><p class="panel-subtitle">WAPE segments by store, training-volume tier, zero-sales frequency, and date</p></div>
-          <div class="filters"><label for="benchmark-error-model">Model</label><select id="benchmark-error-model">${modelOptions}</select>
-          <label for="benchmark-error-dimension">Group by</label><select id="benchmark-error-dimension">
-            <option value="store">Store</option><option value="volume_tier">Sales volume</option>
-            <option value="zero_frequency">Zero-sales frequency</option><option value="date">Daily date</option>
-            <option value="month">Month</option>
-          </select></div></div>
-        <div id="benchmark-error-results"></div>
-      </div>
-      <p class="model-note">NSC is provisional (shortage cost 2, excess cost 1); the project brief has not confirmed these weights.</p>`;
-  }
-
-  function wireRubricBenchmarkControls(content) {
-    const datasetSelect = content.querySelector("#benchmark-dataset");
-    const datasetContent = content.querySelector("#benchmark-dataset-content");
-    if (!datasetSelect || !datasetContent) return;
-    const renderDataset = () => {
-      const dataset = rubricBenchmark.datasets[datasetSelect.value];
-      datasetContent.innerHTML = rubricDatasetHtml(datasetSelect.value);
-      wireRubricErrorControls(datasetContent, dataset);
-    };
-    datasetSelect.addEventListener("change", renderDataset);
-    renderDataset();
-  }
-
-  function wireRubricErrorControls(content, dataset) {
-    const modelSelect = content.querySelector("#benchmark-error-model");
-    const dimensionSelect = content.querySelector("#benchmark-error-dimension");
-    const results = content.querySelector("#benchmark-error-results");
-    if (!modelSelect || !dimensionSelect || !results) return;
-    const render = () => {
-      const rows = dataset.error_analysis[modelSelect.value][dimensionSelect.value].map((row) =>
-        `<tr><th scope="row">${row.group}</th><td>${number.format(row.rows)}</td>
-          <td>${number.format(row.actual_units)}</td><td>${scorePercent.format(row.wape ?? 0)}</td>
-          <td>${number.format(Math.round(row.absolute_error))}</td></tr>`).join("");
-      results.innerHTML = table("Prediction error segments",
-        ["Group", "Rows", "Actual units", "WAPE", "Absolute error (units)"], rows);
-    };
-    modelSelect.addEventListener("change", render);
-    dimensionSelect.addEventListener("change", render);
-    render();
+      '<p class="panel-note">Rounding was selected on earlier development windows. Costs use shortage 2 and excess 1. These policies apply to the reference models and remain development results. <a href="../reports/forecast_accuracy_analysis.md">Read the audit</a></p>');
   }
 
   function latestModelResults(latest, costs) {

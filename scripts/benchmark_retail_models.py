@@ -29,7 +29,7 @@ from train_m5_models import FEATURE_DIR, FROZEN_FEATURES, point_metrics, stockin
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "models" / "m5_accuracy_improvement" / "rubric_benchmark_v3"
+DEFAULT_OUTPUT = ROOT / "models" / "m5_accuracy_improvement" / "comparison_benchmark_v3"
 HOLDOUT_START = pd.Timestamp("2016-01-09")
 SEED = 42
 THREADS = 6
@@ -236,7 +236,7 @@ def main():
             prediction_data[f"pred_{name}"] = prediction
         db.from_df(prediction_data).write_parquet(str(output / "validation_predictions.parquet"), compression="zstd")
         report = {
-            "purpose": "Course rubric model benchmark and systematic analyses",
+            "purpose": "Course comparison model benchmark and systematic analyses",
             "dataset": "Walmart M5, California FOODS_3, four stores",
             "forecast_lead_days": 14,
             "validation_start": validation_meta["start_date"],
@@ -258,7 +258,7 @@ def main():
             "efficiency": {name: {key: row[key] for key in ("training_seconds", "inference_seconds", "model_bytes")}
                            for name, row in results.items()},
             "stocking_cost_assumption": {"underage_cost": UNDERAGE_COST, "overage_cost": OVERAGE_COST,
-                                         "status": "provisional; project brief weights still need confirmation"},
+                                         "status": "Documented project assumption: shortage 2, excess 1"},
             "library_versions": {"scikit_learn": sklearn.__version__, "lightgbm": lgb.__version__,
                                  "xgboost": xgb.__version__, "duckdb": duckdb.__version__},
         }

@@ -1,4 +1,4 @@
-"""Recompute rubric error segments from saved development validation predictions."""
+"""Recompute comparison error segments from saved development validation predictions."""
 
 import json
 import argparse
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import duckdb
 
-from benchmark_m5_rubric import DEFAULT_OUTPUT, error_segments, volume_zero_groups
+from benchmark_retail_models import DEFAULT_OUTPUT, error_segments, volume_zero_groups
 from train_m5_models import FEATURE_DIR
 
 

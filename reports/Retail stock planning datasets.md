@@ -1,5 +1,8 @@
 # Choose M5 for retail stock planning
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 Use **Walmart M5 daily sales**, filtered to California stores, the `FOODS_3` department, and dates from **January 1, 2012**. This produces **4,548,856 valid daily item–store sales observations** in the recommended AutoGluon collection. M5 gives you integer sales counts for the problem statement’s two outputs, the forecast `y_hat` and the stocking quantity `q`. The Topic 3 brief permits one to three daily datasets, so M5 alone is sufficient. **Favorita Stores `1D`** is a valid alternative or optional second dataset for cross-dataset comparison; its same-day promotion and oil-price values need careful cutoff handling. **Rohlik Sales** is another second-dataset option from a competition designed for 14-day grocery forecasts. Consider **FreshRetailNet-50K** for an extension centered on stockouts. [Project problem statement](../Topic3_Retail_Stock_Planning.pdf) · [AutoGluon FEV dataset card](https://huggingface.co/datasets/autogluon/fev_datasets#dataset-statistics) · [Original M5 competition](https://www.kaggle.com/competitions/m5-forecasting-accuracy)
 
 ## M5 gives you 4.55 million physical-unit labels

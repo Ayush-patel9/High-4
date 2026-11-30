@@ -1,5 +1,8 @@
 # M5 dataset selection and data audit
 
+> Historical experiment record. Current submission results and test-access limitations are in [the final report](final_report.md). Claims about a reserved holdout describe this experiment's original execution only.
+
+
 The project uses AutoGluon’s **`m5_1D`** release, restricted to California `FOODS_3` items from January 1, 2012 onward. This provides **4,548,856 daily unit-sales observations** at the SKU–store level across four stores.
 
 ## Phase 1 · Rules and dataset selection
@@ -70,14 +73,14 @@ M5 provides no separate promotion plan, stockout indicator, or inventory balance
 - **Scale differences.** The 10th, 50th, and 90th percentiles of series-level mean daily sales are 0.35, 1.20, and 5.18 units. The highest-volume tenth of series account for **52.8%** of development units, which matters when interpreting pooled WAPE.
 - **Missing values and outliers.** The development table has zero nulls across all 11 columns, duplicate series-date keys, gaps within series, or negative sales. The 99th percentile is 31 units, the 99.9th percentile is 84, and the maximum is 763. The 2,596 rows above 100 units were kept. Several high-volume days recur for the same product and store, and the source provides no evidence they are errors.
 
-Reproduce these development statistics with `python3 scripts/audit_m5_data.py` from the project folder. Feature selection and its validation are recorded in the project log. [Audit script](../scripts/audit_m5_data.py) · [Project log](../BRAIN.md)
+Reproduce these development statistics with `python3 scripts/audit_m5_data.py` from the project folder. Feature selection and its validation are recorded in the project log. [Audit script](../scripts/audit_m5_data.py) · [Project log](experiments.md)
 
 ## Phase 4 · Development-only cleaning
 
 The audit verified all **4,012,373 development rows** and found zero missing or impossible targets, zero invalid or duplicate keys, and zero missing dates within the **3,287** observed series spans. Every development series has valid sales history. The existing training and validation files are the cleaned inputs. [Cleaning audit results](../reports/m5_cleaning_audit.json)
 
-An observed target is valid when it is a finite, nonnegative whole number with a unique series and date key. Leave absent dates and missing targets unknown. Exclude invalid targets from fitting and scoring, and resolve ambiguous or duplicate keys before using them. Preserve observed zeros and the 2,596 valid sales observations above 100 units. Inventory and stockout indicators are unavailable, so the observed sales target can understate demand when a product was unavailable. The five series with zero valid development history were already flagged during splitting. [Cleaning decisions](../BRAIN.md) · Split manifest (`data/splits/manifest.json`)
+An observed target is valid when it is a finite, nonnegative whole number with a unique series and date key. Leave absent dates and missing targets unknown. Exclude invalid targets from fitting and scoring, and resolve ambiguous or duplicate keys before using them. Preserve observed zeros and the 2,596 valid sales observations above 100 units. Inventory and stockout indicators are unavailable, so the observed sales target can understate demand when a product was unavailable. The five series with zero valid development history were already flagged during splitting. [Cleaning decisions](experiments.md) · Split manifest (`data/splits/manifest.json`)
 
 ## Phase 5 · Feature availability
 
-The engineered tables use target-date calendar fields and the SNAP schedule, static identities available by the cutoff, and historical sales through `t − 14`. Target encodings and scaling use training-only statistics available by the row’s cutoff. Validation uses the fixed November 14, 2015 snapshot. Price, promotion, and event fields whose advance timing is unverified are omitted. The feature manifest identifies the validated baseline predictors and the new candidates. Feature manifest (`data/features/manifest.json`) · [Phase 5 decisions](../BRAIN.md)
+The engineered tables use target-date calendar fields and the SNAP schedule, static identities available by the cutoff, and historical sales through `t − 14`. Target encodings and scaling use training-only statistics available by the row’s cutoff. Validation uses the fixed November 14, 2015 snapshot. Price, promotion, and event fields whose advance timing is unverified are omitted. The feature manifest identifies the validated baseline predictors and the new candidates. Feature manifest (`data/features/manifest.json`) · [Phase 5 decisions](experiments.md)
