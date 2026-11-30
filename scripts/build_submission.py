@@ -68,6 +68,8 @@ def render_pdf(markdown, destination):
                 widths = [136, 115, 239] if rows[0][0].text == "Earlier experiment" else [145, 215, 130]
             elif n == 4 and rows[0][0].text == "Dataset":
                 widths = [64, 106, 108, 212]
+            elif n == 10 and rows[0][0].text == "Group":
+                widths = [64, 82] + [43] * 8
             elif n >= 4:
                 widths = [118] + [372 / (n - 1)] * (n - 1)
             grid = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
@@ -78,6 +80,9 @@ def render_pdf(markdown, destination):
                 ("TOPPADDING", (0, 0), (-1, -1), 4),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
             ]))
+            if n == 10 and rows[0][0].text == "Group":
+                grid.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 3),
+                                          ("RIGHTPADDING", (0, 0), (-1, -1), 3)]))
             story.extend([grid, Spacer(1, 9)])
             continue
         if line.startswith("!["):
@@ -115,6 +120,53 @@ def render_pdf(markdown, destination):
         str(destination), pagesize=(595, 842), leftMargin=50, rightMargin=50,
         topMargin=42, bottomMargin=42, title="High-4: Retail Stock Planning", author="High-4",
     ).build(story, onFirstPage=footer, onLaterPages=footer)
+
+
+def systematic_appendix(report,figdir):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    text='\n## Appendix A. Complete per-model prediction, calibration and error analysis\n\n'
+    text+='All eight final model families appear for both datasets and both scored partitions. Store and sparsity tables show row-level WAPE, not the error of aggregated forecasts. Cohorts come from fitting history. Abbreviations: PCA = PCA + Ridge; DT = Decision Tree; RF = Random Forest; ADA = AdaBoost; GB = Gradient Boosting; HGB = Histogram Gradient Boosting; XGB = XGBoost; LGB = LightGBM L1. Calibration bins are equal-count forecast ranks; comparisons of their means are descriptive, not a fitted recalibration.\n\n'
+    abbreviations=['PCA','DT','RF','ADA','GB','HGB','XGB','LGB']
+    percent=lambda x:'undefined' if x is None else f'{x:.2%}'
+    for name,d in report['datasets'].items():
+        keys=list(d['models'])
+        for role in ['validation','test']:
+            text+=f'### {name.upper()} - {role}\n\n'
+            for batch in range(0,8,4):
+                fig,axes=plt.subplots(2,2,figsize=(9,5.8))
+                for ax,key in zip(axes.flat,keys[batch:batch+4]):
+                    daily=d['models'][key]['splits'][role]['analysis']['date']
+                    ax.plot([r['actual_units'] for r in daily],label='Actual',color='#234e39',linewidth=1)
+                    ax.plot([r['predicted_sales'] for r in daily],label='Forecast',color='#a65035',linewidth=1)
+                    ax.set_title(LABELS[key],fontsize=9);ax.set_xlabel('Day index in partition',fontsize=8);ax.set_ylabel('Daily sales total',fontsize=8);ax.tick_params(labelsize=7);ax.legend(fontsize=6)
+                fig.suptitle(f'{name.upper()} {role}: every-model daily prediction comparison')
+                fig.tight_layout();filename=f'{name}_{role}_all_models_{batch//4+1}.png';fig.savefig(figdir/filename);plt.close(fig)
+                text+=f'![{name} {role} daily predictions](figures/{filename})\n\n'
+            text+='#### Calibration by model and forecast decile\n\n'
+            text+=table(['Model','Bin','Rows','Mean observed','Mean forecast'],[
+                [LABELS[key],r['group'],f"{r['rows']:,}",f"{r['actual_mean']:.3f}",f"{r['forecast_mean']:.3f}"]
+                for key in keys for r in d['models'][key]['splits'][role]['analysis']['calibration']])
+            for dimension,title in [('store_id','Store'),('sparsity','Training zero-sales frequency')]:
+                base=d['models'][keys[0]]['splits'][role]['analysis'][dimension]
+                text+='#### '+title+' - WAPE for every model\n\n'
+                rows=[]
+                for r in base:
+                    row=[r['group'],f"{r['actual_units']:,.0f}"]
+                    for key in keys:
+                        match=next(s for s in d['models'][key]['splits'][role]['analysis'][dimension] if s['group']==r['group'])
+                        row.append(percent(match['wape']))
+                    rows.append(row)
+                text+=table(['Group','Observed sales',*abbreviations],rows)
+            text+='#### Per-model interpretation\n\n'
+            for key in keys:
+                s=d['models'][key]['splits'][role]
+                low=next(r for r in s['analysis']['volume'] if r['group']=='low')
+                worst=max(s['analysis']['store_id'],key=lambda r:r['wape'] if r['wape'] is not None else -1)
+                text+=f"{LABELS[key]}: aggregate bias is {s['bias']:+.2%}; low-volume WAPE is {percent(low['wape'])}, contributing {low['absolute_error']/s['absolute_error']:.2%} of total absolute error. Highest store WAPE is {percent(worst['wape'])} at {worst['group']}, contributing {worst['absolute_error']/s['absolute_error']:.2%} of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.\n\n"
+    return text
+
 
 
 def write_report(report, *, redraw_figures=False):
@@ -231,7 +283,27 @@ def write_report(report, *, redraw_figures=False):
         groups=t['analysis']['store_id']; worst=max(groups,key=lambda r:r['wape'] if r['wape'] is not None else -1)
         fastest=min(keys,key=lambda k:d['models'][k]['training_seconds']);largest=max(keys,key=lambda k:d['models'][k]['model_bytes'])
         text+=f"For {LABELS[winner]}, the highest store WAPE occurs at store {worst['group']} ({worst['wape']:.2%}), contributing {worst['absolute_error']/t['absolute_error']:.2%} of total absolute error. {LABELS[fastest]} fits fastest; {LABELS[largest]} has the largest serialized artifact. Full per-model store, volume, sparsity, calibration and date summaries are in the dashboard and machine-readable report.\n\n"
+        text+='#### Comparisons with simple baselines\n\n'
+        for role in ['validation','test']:
+            for baseline in ['moving_average','seasonal_naive']:
+                b=d['baselines'][baseline][role]
+                worse=[LABELS[k] for k in keys if d['models'][k]['splits'][role]['wape']>b['wape']]
+                cost_worse=[LABELS[k] for k in keys if d['models'][k]['splits'][role]['nsc']>b['nsc']]
+                text+=f"On {role}, {baseline.replace('_',' ')} has WAPE {b['wape']:.2%} and continuous NSC {b['nsc']:.4f}. It beats {', '.join(worse) if worse else 'none of the fitted models'} on WAPE, and {', '.join(cost_worse) if cost_worse else 'none of the fitted models'} on NSC.\n\n"
+        if name=='m5':
+            text+='The moving average therefore outperforms PCA + Ridge and AdaBoost on test WAPE. Decision Tree is only marginally better than that baseline, so its complexity brings little measured accuracy benefit in this run. LightGBM improves forecast WAPE but its continuous stock cost is worse than the moving average, reinforcing that forecasting and stocking are different objectives.\n\n'
+        else:
+            low=next(r for r in d['models']['adaboost']['splits']['test']['analysis']['volume'] if r['group']=='low')
+            text+=f"Seasonal naive outperforms AdaBoost and Gradient Boosting on test WAPE and also beats XGBoost on continuous NSC. Its validation WAPE also beats XGBoost. Favorita AdaBoost's low-volume test WAPE is {low['wape']:.2%}: absolute error {low['absolute_error']:,.2f} divided by actual sales {low['actual_units']:,.2f}. Mean forecast is {low['predicted_sales']/low['rows']:.2f}, versus mean observed sales {low['mean_sales']:.2f}; bias is {low['bias']:+.2%}. Thus this is substantial overforecasting amplified by a small denominator, not merely an innocuous percentage artifact. This group contributes {low['absolute_error']/d['models']['adaboost']['splits']['test']['absolute_error']:.2%} of AdaBoost's total error. A shared weak-learner/reweighting recipe can struggle across highly heterogeneous target scales, but this run does not isolate a causal mechanism.\n\n"
     text += notes["end_matter"] + "\n"
+    text+='\n### Objective functions, underforecasting and inventory cost\n\n'
+    m5=report['datasets']['m5']['models']['lightgbm_l1']['splits']['test']
+    text+=f"M5 LightGBM's total forecast bias is {m5['bias']:+.2%}, consistent with daily curves sitting substantially below observed totals. Shortage is {m5['shortage']:,.2f} versus excess {m5['excess']:,.2f}. LightGBM, XGBoost and Histogram Gradient Boosting minimize absolute-error objectives here, which target a conditional median in the ideal population setting. On skewed, zero-heavy demand a median can be below the mean, so good absolute-error accuracy can coexist with net underforecasting. This objective-based explanation is consistent with the evidence, not a controlled causal comparison.\n\n"
+    text+='Decision Tree and Random Forest use squared-error criteria and mean-valued leaves; conventional Gradient Boosting uses Huber loss, whose solution balances quadratic and linear residual penalties. AdaBoost.R2 uses its configured linear loss in example reweighting and a weighted-median ensemble prediction; it is not equivalent to fitting the same global L1 objective as LightGBM. PCA + Ridge fits penalized squared error. Architectures, regularization, sampling and capacity also differ, so loss alone cannot explain every ranking. Random Forest has lower continuous NSC than the WAPE-leading LightGBM on both final test panels under the chosen 2:1 costs.\n\n'
+    text+='The one-period newsvendor optimum under those weights is the conditional 2/3 demand quantile. None of the final common-recipe point models explicitly trains to that quantile; nearest rounding does not make an L1 point model cost-optimal. The earlier reference-only quantile calibration is a separate development experiment. Consequently the final stock results benchmark fixed decisions and do not establish optimal stocking cost.\n\n'
+    text+='### Baseline definitions\n\nSeasonal naive predicts observed sales at t-14, preserving weekday and satisfying the lead-time rule. Moving average uses the observed sales mean over t-41 through t-14 inclusive, a 28-calendar-day window. Missing lag/mean values fall back to the series mean fitted using labels through the fixed training cutoff. The per-series-average baseline always uses that fitted mean. No validation or test outcomes enter those fitted means; permitted earlier observations can update rolling features after passing t-14.\n\n'
+    text+=systematic_appendix(report,figdir)
+    text = text.rstrip() + "\n"
     (ROOT / "reports" / "final_report.md").write_text(text, encoding="utf-8")
     render_pdf(text, ROOT / "reports" / "3_High-4.pdf")
 

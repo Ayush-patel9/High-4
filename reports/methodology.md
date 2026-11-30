@@ -4,6 +4,15 @@ Problem ID 3 · Team High-4 · November 30, 2026
 
 [GitHub repository: github.com/Ayush-patel9/High-4](https://github.com/Ayush-patel9/High-4)
 
+## Team members
+
+| Name | Student ID |
+| --- | --- |
+| Harsh Kumar | BT2024008 |
+| Ayush Patel | BT2024008 |
+| Parth Malhotra | BT2024197 |
+| Sachin Nain | BT2024201 |
+
 ## Abstract
 
 At the end of each day, a retailer needs to decide how much stock to have available fourteen days later. We built a pipeline that produces a sales forecast and a stocking quantity for each series and day. We compared eight model configurations and three simple baselines on two daily panels: Walmart M5 product-level sales and Favorita store-level sales by product family. The common comparison holds the predictors, training budget and evaluation rules fixed so we can judge what each model adds.
@@ -91,6 +100,10 @@ We used weekday-aligned lags to capture recurring shopping patterns. Short means
 
 The earlier M5 reference used these 17 predictors plus an annual 15-day mean and three deterministic holiday flags. We used the shared 17 for the final comparison so both datasets receive the same inputs without importing M5-specific US holidays into the Ecuador panel. The archive describes the earlier feature selection and ensemble results.
 
+### Baselines
+
+Seasonal naive uses sales at t-14. The moving average uses the 28-calendar-day mean over t-41 through t-14 inclusive. Missing history falls back to the per-series mean fitted through the training cutoff. The series-average baseline always predicts that fixed fitted mean. Thus all baselines obey the same fourteen-day outcome cutoff.
+
 ## 6. Models and fitting budget
 
 All eight final models see the same seeded 250,000-row sample of permitted training labels per dataset, ordered by series/date before seeded selection. Sampling and settings are fixed across datasets. This budget makes the classical models feasible, but does not measure each family's maximum possible accuracy. Predictions are clipped at zero. Trees use numeric calendar inputs consistently; the native M5 reference has its own categorical calendar treatment. Training sample WAPE is in-sample on the fitted subset, not the full training partition.
@@ -110,11 +123,21 @@ The seasonal naive predicts sales from the same weekday two weeks earlier. The 2
 
 All random seeds are 42. Numerical library versions, source/model/sample hashes and timings are included in final_comparison.json. The full-data M5 reference and earlier ensemble configurations are preserved separately, with different budgets and objectives clearly identified.
 
+### Boosting coverage and the scope of the supplied specification
+
+The supplied assessment document requires all prescribed boosting types but does not enumerate them. The implementation covers AdaBoost, conventional gradient boosting, histogram gradient boosting, XGBoost and LightGBM. CatBoost is not implemented. The supplied documents alone do not establish that CatBoost is prescribed or that these five exhaust an external course list; completeness beyond the named implementations cannot be certified from those documents. No additional model is added after observing test performance merely to improve its ranking.
+
+### Holiday features and December 25
+
+Deterministic target-date holidays are permitted by the fourteen-day rule. Excluding them from the final common 17-feature recipe was a simplification for a uniform generic calendar representation across datasets, not a leakage requirement. That choice sacrifices useful knowledge, particularly the M5 Christmas closure pattern. The earlier M5-specific 21-feature reference does include deterministic holiday indicators. Its result is kept separate because features, fitting budget and categorical treatment differ, so that comparison cannot isolate a causal holiday-feature effect.
+
+M5 observed validation sales total only six units on December 25, 2015. This is consistent with the known Christmas closure pattern; the panel itself supplies no explicit store-closure indicator, so closure is contextual interpretation rather than a directly observed label. Generic weekday/month features cannot identify that exceptional date reliably. The final common recipe can consequently overforecast the closed day even while underforecasting most other days. We preserve this limitation rather than adding holiday predictors after inspecting the test results. A holiday-group ablation on development periods followed by a genuinely new future evaluation would be the appropriate follow-up.
+
 ## 7. Metrics and stock policy
 
 WAPE = sum(abs(y-y_hat))/sum(y), calculated across eligible series/day rows. It is not an average of per-series percentages and not one minus classification accuracy. MAE is the numerator divided by row count. A zero-sales group keeps its error totals but has undefined WAPE, displayed as a dash. Aggregate daily plots sum predictions for readability; their cancellation does not change the primary row-level metric.
 
-Shortage = sum(max(y-q,0)); excess = sum(max(q-y,0)). NSC = (2*shortage+excess)/sum(y), with shortage cost 2 and excess cost 1. These weights and observed-sales normalization are explicit project assumptions because the brief names NSC without a formula or weights. They are not a universal mandated definition. NSC is nonnegative, can exceed one, and is not an accuracy percentage. Under the assumed one-period cost the optimal conditional quantile is 2/(2+1)=2/3, not an NSC target of 2/3.
+Shortage = sum(max(y-q,0)); excess = sum(max(q-y,0)). NSC = (2*shortage+excess)/sum(y), with shortage cost 2 and excess cost 1. The complete supplied two-page brief was checked, including its final metrics section; it ends after naming WAPE and NSC and contains no formula or cost weights. These weights and observed-sales normalization are therefore explicit project assumptions, not a recovered assignment definition. They are not a universal mandated definition. NSC is nonnegative, can exceed one, and is not an accuracy percentage. Under the assumed one-period cost the optimal conditional quantile is 2/(2+1)=2/3, not an NSC target of 2/3.
 
 Every final model reports continuous q=y_hat. M5 also reports fixed nearest-integer q=floor(max(y_hat,0)+0.5); no margin or rounding is selected using test scores. Favorita reports continuous quantities because sales include fractional units and the target aggregates families. The earlier M5 quantile and safety-margin policies were calibrated on development windows only and remain distinct experiments. They cannot be transferred to another model's predictions without development calibration.
 
@@ -122,7 +145,7 @@ Every final model reports continuous q=y_hat. M5 also reports fixed nearest-inte
 
 Data and prediction visualization compares daily actual/predicted totals, sales-zero frequency, mean demand and ten forecast calibration bins for every model on both validation and test. The plots reveal trend mismatch and calibration while the report preserves series/day error. Calibration compares mean forecast with mean actual sales in equally sized bins sorted by forecasts. It helps detect bias at different forecast levels.
 
-Efficiency analysis records fit seconds, prediction seconds and serialized model bytes for all eight models on the same matrix within each dataset. Timings are machine-specific and predictions include both validation/test workloads separately. Fit time is counted once; it is not summed across partitions. The accuracy/compute trade-off should be assessed within each dataset and sample budget.
+Efficiency analysis records fit seconds, prediction seconds and serialized model bytes for all eight models on the same matrix within each dataset. Timings are single-run wall-clock measurements on a shared desktop workload, rather than repeated isolated performance trials, and predictions include both validation/test workloads separately. Fit time is counted once; it is not summed across partitions. The accuracy/compute trade-off should be assessed within each dataset and sample budget.
 
 Error analysis groups forecasts by store, training-volume tercile and training zero-sales frequency. Every group reports actual sales, absolute error, error share, WAPE and bias. Cohorts are fitted from training history only. Group percentages with tiny actual-sales denominators can be large while contributing little to total error. Store and volume/sparsity segments are reconciled against the ungrouped totals in automated checks.
 
