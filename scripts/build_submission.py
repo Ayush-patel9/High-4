@@ -80,6 +80,9 @@ def render_pdf(markdown, destination):
                 ("TOPPADDING", (0, 0), (-1, -1), 4),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
             ]))
+            if n == 10 and rows[0][0].text == "Group":
+                grid.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 3),
+                                          ("RIGHTPADDING", (0, 0), (-1, -1), 3)]))
             story.extend([grid, Spacer(1, 9)])
             continue
         if line.startswith("!["):
