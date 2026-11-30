@@ -1,6 +1,8 @@
 # How Many Should We Stock?
 
-High-4 | Retail forecasting and stock planning | November 30, 2026
+Problem ID 3 · Team High-4 · November 30, 2026
+
+[GitHub repository: github.com/Ayush-patel9/High-4](https://github.com/Ayush-patel9/High-4)
 
 ## Team members
 
@@ -13,9 +15,9 @@ High-4 | Retail forecasting and stock planning | November 30, 2026
 
 ## Abstract
 
-We forecast daily retail sales and derive stock quantities using information available fourteen days before each target date. Two daily panels are studied: Walmart M5 at product/store level and Favorita Stores at product-family/store level. The final comparison uses the same 17 sales-history/calendar predictors, deterministic training-sample cap and eight model families on both panels. PCA followed by Ridge, Decision Tree, Random Forest, AdaBoost, Gradient Boosting, Histogram Gradient Boosting, XGBoost and LightGBM are compared with seasonal-naive, moving-average and per-series-average baselines. We systematically examine data/prediction visualization, model efficiency and error patterns for every fitted model. Separate earlier M5 reference, feature-selection, stocking and ensemble experiments are retained with their own protocols.
+At the end of each day, a retailer needs to decide how much stock to have available fourteen days later. We built a pipeline that produces a sales forecast and a stocking quantity for each series and day. We compared eight model configurations and three simple baselines on two daily panels: Walmart M5 product-level sales and Favorita store-level sales by product family. The common comparison holds the predictors, training budget and evaluation rules fixed so we can judge what each model adds.
 
-The test windows were opened during the project's earlier diagnostics. The final common-protocol results are descriptive comparisons on those known periods. They are not an independent blind confirmation, and no feature, hyperparameter or stock-margin search is run on test outcomes in this final comparison. This limitation cannot be removed by rerunning the same period.
+LightGBM had the lowest validation WAPE among the eight models on both panels. In the reported test periods, its WAPE was 60.38% on M5 and 14.81% on Favorita. Random Forest had the lowest continuous stocking cost among the eight on both panels. Both test periods had already been viewed during project diagnostics, so these are descriptive results. The project did not meet the brief's instruction to use the test window only once.
 
 ## 1. Problem and outputs
 
@@ -23,7 +25,7 @@ For series s and target day t, output a nonnegative point forecast y_hat and a s
 
 ## 2. Data scope, provenance and cleaning
 
-Both sources use daily (1D) Parquet files from AutoGluon FEV. M5 is restricted to California FOODS_3, four stores and dates from January 1, 2012. It contains 823 products, 3,292 product/store series and 4,548,856 observations. Favorita uses 632 of 1,579 store/family series, selected by the smallest SHA256(id) values, rounded to 40% of series, retaining each complete timeline. This contains 1,066,816 of 2,665,352 daily rows. Sampling series is deterministic and does not randomly divide time. The target aggregation is different, so cross-dataset accuracy is not an equal-grain competition.
+Both sources use daily (1D) Parquet files from AutoGluon FEV. M5 is restricted to California FOODS_3, four stores and dates from January 1, 2012. It contains 823 products, 3,292 product/store series and 4,548,856 observations. Favorita uses 632 of 1,579 store/family series, selected by the smallest SHA256(id) values, rounded to 40% of series, retaining each complete timeline. This contains 1,066,816 of 2,665,352 daily rows. Sampling series is deterministic and does not randomly divide time. We started with M5 because it provides a large, daily panel at the product and store level requested in the brief. We added Favorita to find out whether the same method could learn on a second retail panel. It measures a broader product family at each store, so each row answers a different stocking question. Selecting complete series gave us a manageable, repeatable panel and kept each series' history intact.
 
 Source file hashes are verified before fitting. The M5 source is pinned to Hugging Face revision c1ac4ab07c90fed2da7c54d320ee9ded72a74dfe, m5/1D/train-00000-of-00001.parquet. Favorita uses favorita_stores/1D/train-00000-of-00001.parquet with checksum 67cb55451afdec909198a04a529f2d153db23e1dfcdee92d9423628ce5e4cf6b. M5 checksum is 69fc4c0eba0003780a2ccb64bcf9b1b93764c36ae6853901c98dd5dd6b984599.
 
@@ -36,13 +38,18 @@ The final data guards reject duplicate series/date keys, null/nonfinite/negative
 | m5 | 3,831,588 | 2.81 | 44.82% | 31.00 | 763.00 |
 | favorita | 925,248 | 375.25 | 24.99% | 5520.79 | 124717.00 |
 
-M5 has 0 invalid/missing labels, 0 negative labels, 0 duplicate keys and 0 series with internal date gaps in the fitting period. Mean sales peak on ISO weekday 7 (3.49) versus 2.39 on weekday 3. Monthly means show changes in demand scale and seasonal variation; they do not identify a causal trend. High quantiles and maxima motivate retaining genuine spikes and measuring absolute errors rather than trimming the target.
+| Panel | Invalid / missing labels | Negative labels | Duplicate keys | Series with date gaps |
+| --- | --- | --- | --- | --- |
+| m5 | 0 | 0 | 0 | 0 |
+| favorita | 0 | 0 | 0 | 0 |
 
 ![m5 training patterns](figures/m5_eda.png)
 
-FAVORITA has 0 invalid/missing labels, 0 negative labels, 0 duplicate keys and 0 series with internal date gaps in the fitting period. Mean sales peak on ISO weekday 7 (489.93) versus 296.15 on weekday 4. Monthly means show changes in demand scale and seasonal variation; they do not identify a causal trend. High quantiles and maxima motivate retaining genuine spikes and measuring absolute errors rather than trimming the target.
+**Figure 1. M5 training sales by weekday and month.** The weekday chart compares typical sales at the same point in the shopping week. Sunday averages 3.49 units, versus 2.39 on Wednesday, which gives the model a reason to use weekday and past weeks. The monthly chart shows how the average level changes across the fitting period. Recent and longer rolling means give the models two ways to track that level. These are observed patterns and can also reflect a changing product mix.
 
 ![favorita training patterns](figures/favorita_eda.png)
+
+**Figure 2. Favorita training sales by weekday and month.** We used the same plots to check whether the calendar inputs made sense in a different retail panel. Sunday averages 489.93 family sales units, versus 296.15 on Thursday. The month-to-month changes suggest that one fixed series average will lose useful information. The much larger scale is consistent with a row combining an entire product family.
 
 ## 3. Column availability audit
 
@@ -62,14 +69,14 @@ The complete original column sets are classified below. The final comparison use
 | M5 | snap_TX | Known in advance | Outside scope; excluded |
 | M5 | snap_WI | Known in advance | Outside scope; excluded |
 | M5 | sell_price | Outcome-like / ambiguous | Actual recorded price; excluded without evidence of a plan at t-14 |
-| M5 | event_Cultural | Known calendar event, timing unverified | Raw event flag excluded |
-| M5 | event_National | Known calendar event, timing unverified | Raw event flag excluded |
-| M5 | event_Religious | Known calendar event, timing unverified | Raw event flag excluded |
-| M5 | event_Sporting | Known calendar event, timing unverified | Raw event flag excluded |
+| M5 | event_Cultural | Outcome-like / ambiguous | Archived event timing at cutoff unverified; excluded |
+| M5 | event_National | Outcome-like / ambiguous | Archived event timing at cutoff unverified; excluded |
+| M5 | event_Religious | Outcome-like / ambiguous | Archived event timing at cutoff unverified; excluded |
+| M5 | event_Sporting | Outcome-like / ambiguous | Archived event timing at cutoff unverified; excluded |
 | Favorita | sales | Outcome-like | Fractional target; history through t-14 only |
 | Favorita | onpromotion | Outcome-like / ambiguous | Realized promotion counts; excluded without planned availability |
 | Favorita | oil_price | Outcome-like | Realized economic observation; target-day value excluded |
-| Favorita | holiday | Known calendar, timing unverified | Raw source labels excluded from common predictors |
+| Favorita | holiday | Outcome-like / ambiguous | Archived holiday timing at cutoff unverified; excluded |
 | Favorita | store_nbr | Static | Store grouping only |
 | Favorita | family | Static | Target family identity; series grouping |
 | Favorita | city | Static | Excluded from final predictors |
@@ -79,7 +86,7 @@ The complete original column sets are classified below. The final comparison use
 
 ## 4. Chronological splits and eligibility
 
-For D calendar days, the test contains round(0.10*D) days ending at the latest source date. Validation is the preceding 42 days. Fit labels stop at validation_start-14. The 13 intervening days after the fitted cutoff are excluded from fitting but remain historical context when calculating later features. Every test row must have a valid label and at least one valid development observation for its series.
+For D calendar days, the test contains round(0.10*D) days ending at the latest source date. Validation is the preceding 42 days, which gives six complete weekly cycles for a time-based comparison. Fit labels stop at validation_start-14. The 13 intervening days after the fitted cutoff are excluded from fitting but remain historical context when calculating later features. Every test row must have a valid label and at least one valid development observation for its series.
 
 M5 has D=1,632 and n_test=163, January 9-June 19, 2016. Fit labels end November 14, 2015. Validation is November 28, 2015-January 8, 2016. Five test-only series, contributing 702 rows, are excluded; 535,781 test rows remain. Favorita has D=1,688 and n_test=169, February 28-August 15, 2017. Fit labels end January 3, 2017. Validation is January 17-February 27, 2017. All 632 selected series have fit history; all 106,808 test rows are eligible.
 
@@ -109,7 +116,9 @@ All seventeen predictors are identical across the two final panels. Calendar-dat
 | day_of_year | Day of year of t | Calendar known ahead |
 | iso_week_of_year | ISO week of t | Calendar known ahead |
 
-The earlier M5 reference uses 21 predictors, adding an annual 15-day mean and three deterministic holiday flags. Its frozen list is in m5_final_feature_selection.json; it is not silently equated to the final common 17-feature recipe. Development feature selection and seasonal-fold experiments are in the experiment catalog.
+We used weekday-aligned lags to capture recurring shopping patterns. Short means react to recent changes, longer means smooth noisy days, and the annual lag gives the model the corresponding weekday 52 weeks earlier. The standard deviation and share of nonzero days describe stability and intermittency. The observed-day count helps distinguish missing history from sparse sales. The deterministic calendar adds weekly and seasonal context without requiring future sales or a promotion schedule.
+
+The earlier M5 reference used these 17 predictors plus an annual 15-day mean and three deterministic holiday flags. We used the shared 17 for the final comparison so both datasets receive the same inputs without importing M5-specific US holidays into the Ecuador panel. The archive describes the earlier feature selection and ensemble results.
 
 ### Baselines
 
@@ -127,8 +136,10 @@ All eight final models see the same seeded 250,000-row sample of permitted train
 | AdaBoost | 35 depth-4 trees, minimum leaf 100, learning rate 0.05, linear loss. Reweights difficult regression observations. |
 | Gradient Boosting | 60 trees, Huber loss, depth 3, minimum leaf 100, learning rate 0.05, subsample/max features 0.8. Sequentially models residual structure. |
 | Histogram Gradient Boosting | Absolute-error loss, 120 iterations, 31 leaves, minimum leaf 100, L2 2, early stopping disabled. Efficient histogram-based comparison. |
-| XGBoost | Absolute-error objective, 180 trees, depth 7, learning rate 0.05, minimum child weight 100, row/column sampling 0.8, L2 2, histogram tree method. |
-| LightGBM L1 | Absolute-error objective, 220 rounds, 31 leaves, learning rate 0.05, minimum leaf 250, L2 2, deterministic column-wise fitting. |
+| XGBoost | Tests an alternative regularized boosting implementation. Absolute-error objective, 180 trees, depth 7, learning rate 0.05, minimum child weight 100, row/column sampling 0.8, L2 2, histogram tree method. |
+| LightGBM L1 | Uses leaf-wise boosting with an objective that targets the WAPE numerator. Absolute-error objective, 220 rounds, 31 leaves, learning rate 0.05, minimum leaf 250, L2 2, deterministic column-wise fitting. |
+
+The seasonal naive predicts sales from the same weekday two weeks earlier. The 28-day moving average smooths the latest four weeks available at the cutoff (t-41 through t-14). Both use the product or family's fitted series average when the required history is absent. The series average is also a baseline in its own right. Together, they tell us whether the extra complexity beats weekly repetition, short-term smoothing, and a long-run level.
 
 All random seeds are 42. Numerical library versions, source/model/sample hashes and timings are included in final_comparison.json. The full-data M5 reference and earlier ensemble configurations are preserved separately, with different budgets and objectives clearly identified.
 
@@ -152,7 +163,7 @@ Every final model reports continuous q=y_hat. M5 also reports fixed nearest-inte
 
 ## 8. Three systematic analyses
 
-Data and prediction visualization compares daily actual/predicted totals, sales-zero frequency, mean demand and ten forecast calibration bins for every model on both validation and test. The plots reveal trend mismatch and calibration while the report preserves series/day error. No class-separation analysis is appropriate for this regression target.
+Data and prediction visualization compares daily actual/predicted totals, sales-zero frequency, mean demand and ten forecast calibration bins for every model on both validation and test. The plots reveal trend mismatch and calibration while the report preserves series/day error. Calibration compares mean forecast with mean actual sales in equally sized bins sorted by forecasts. It helps detect bias at different forecast levels.
 
 Efficiency analysis records fit seconds, prediction seconds and serialized model bytes for all eight models on the same matrix within each dataset. Timings are single-run wall-clock measurements on a shared desktop workload, rather than repeated isolated performance trials, and predictions include both validation/test workloads separately. Fit time is counted once; it is not summed across partitions. The accuracy/compute trade-off should be assessed within each dataset and sample budget.
 
@@ -160,7 +171,7 @@ Error analysis groups forecasts by store, training-volume tercile and training z
 
 ## 9. Evaluation history and limitations
 
-The team opened the original M5 reference test after development experiments. The Favorita transfer test was subsequently inspected, followed by its model-family comparison. The final common recipe is fixed without a test search, but these periods cannot become untouched again. Winner labels in the final table describe observed scores and are not a new selection protocol or evidence of an independent deployment gain. Future optimization would require new temporal data or a separately reserved future evaluation.
+The first M5 test evaluation used the frozen reference after the development experiments. The Favorita transfer test was subsequently inspected, followed by its model-family comparison. The final common recipe is fixed without a test search, but these periods cannot become untouched again. Winner labels in the final table describe observed scores and are not a new selection protocol or evidence of an independent deployment gain. Future optimization would require new temporal data or a separately reserved future evaluation.
 
 One shared-development experiment had mistakenly removed gap rows before calculating window features. Its results are explicitly superseded and excluded from the authoritative dashboard. The corrected final computation retains full historical context before selecting fit/score rows. Windows CRLF model loading and fractional metric-denominator issues were also corrected and tested. Old experiment reports carry a historical status notice; their original holdout flags describe the scope of that experiment, not the project's current global state.
 
@@ -170,29 +181,31 @@ Additional limitations include observed-sales censoring by unobserved stockouts,
 
 The static dashboard loads aggregates exported from the same machine-readable report used for these tables. It offers dataset, partition, model and error-group selection, all-model scores, cost comparisons, fit/model-size measurements, prediction plots, calibration tables and CSV downloads. An experiment catalog links earlier feature, reference, ensemble and transfer results; the original M5 diagnostics remain available as a historical view. No hand-entered dashboard scores are maintained.
 
-Raw Parquet files and row forecasts remain local. Source hashes, download scripts and commands are supplied. Saved model artifacts are distributed in compressed form with hashes and pinned runtime versions. The code producing each experiment is retained. Run unit/feature/leakage checks and dashboard logic checks before regenerating reports. See README.md for the exact fresh-environment and reproduction commands.
+We provide the final test forecasts and stock quantities as a compressed Parquet archive. Every eligible series and day has a target, a forecast cutoff, eight forecast columns and eight operational quantity columns. The source Parquet files and intermediate validation predictions are generated locally. Published model archives contain eight fitted models per dataset. Their hashes and runtime versions help the reader identify the exact run behind the report.
+
+The independent verification recomputed WAPE and both forms of NSC from saved forecasts for 32 model/partition pairs and checked 16 model artifacts. It also verified that the saved cutoffs equal the target date minus 14 days. Start with the repository README to reproduce the feature and fitting pipeline or open the dashboard with its bundled results.
 
 
 ## 11. Final common-protocol measured results
 
-All training values below are in-sample on the 250,000 fitted rows. Validation and test values score every eligible row in their respective windows. Historical full-training reference results remain separate.
+Training WAPE uses the 250,000 fitted rows. Validation and test score every eligible row. Val. and Test NSC use q = y_hat, and Op. Test NSC uses the documented operational quantity rule. Full-training reference results are documented in the archive.
 
 ### Walmart M5
 
 Training-fitted PCA retains 10 of 17 components, explaining 96.04% of the standardized training variance. This criterion is unsupervised and does not guarantee improved forecast accuracy.
 
-| Model | Train sample | Validation | Test | Test NSC q=y_hat | Operational NSC |
-| --- | --- | --- | --- | --- | --- |
-| PCA + Ridge | 66.07% | 76.25% | 65.34% | 0.9811 | 0.9699 |
-| Decision Tree | 64.07% | 76.12% | 65.07% | 0.9921 | 0.9773 |
-| Random Forest | 62.79% | 74.45% | 63.35% | 0.9646 | 0.9475 |
-| AdaBoost | 69.71% | 82.80% | 68.39% | 1.0362 | 1.0276 |
-| Gradient Boosting | 65.01% | 72.94% | 64.31% | 1.0422 | 1.0231 |
-| Histogram Gradient Boosting | 60.40% | 66.47% | 60.40% | 1.0274 | 1.0237 |
-| XGBoost | 61.77% | 68.32% | 61.85% | 1.0193 | 1.0039 |
-| LightGBM L1 | 60.44% | 66.15% | 60.38% | 1.0248 | 1.0241 |
+| Model | Train WAPE | Val. WAPE | Test WAPE | Val. NSC | Test NSC | Op. Test NSC |
+| --- | --- | --- | --- | --- | --- | --- |
+| PCA + Ridge | 66.07% | 76.25% | 65.34% | 1.0992 | 0.9811 | 0.9699 |
+| Decision Tree | 64.07% | 76.12% | 65.07% | 1.1099 | 0.9921 | 0.9773 |
+| Random Forest | 62.79% | 74.45% | 63.35% | 1.0837 | 0.9646 | 0.9475 |
+| AdaBoost | 69.71% | 82.80% | 68.39% | 1.1668 | 1.0362 | 1.0276 |
+| Gradient Boosting | 65.01% | 72.94% | 64.31% | 1.1182 | 1.0422 | 1.0231 |
+| Histogram Gradient Boosting | 60.40% | 66.47% | 60.40% | 1.0974 | 1.0274 | 1.0237 |
+| XGBoost | 61.77% | 68.32% | 61.85% | 1.0984 | 1.0193 | 1.0039 |
+| LightGBM L1 | 60.44% | 66.15% | 60.38% | 1.0904 | 1.0248 | 1.0241 |
 
-| Model | Test shortage | Test excess | Fit seconds | Test predict seconds | Model MB |
+| Model | Test shortage | Test excess | Fit seconds | Test predict seconds | Model MiB |
 | --- | --- | --- | --- | --- | --- |
 | PCA + Ridge | 434,117.23 | 431,636.79 | 0.65 | 0.13 | 0.003 |
 | Decision Tree | 452,454.10 | 409,641.38 | 2.00 | 0.06 | 0.176 |
@@ -226,9 +239,11 @@ The lowest validation WAPE is from LightGBM L1; lowest validation continuous NSC
 
 ![m5 comparison](figures/m5_comparison.png)
 
+**Figure 3. M5 accuracy and fitting time.** The bars show each model's validation and test WAPE. The scatter shows what a lower test error cost in fit time on this run. LightGBM recorded 60.38% test WAPE at 11.59 seconds. Histogram Gradient Boosting was within 0.02 percentage points at 4.66 seconds, although its test prediction time was longer. The two are effectively close on forecast error here. Random Forest gives up some WAPE and lowers stocking cost.
+
 ![m5 daily totals](figures/m5_predictions.png)
 
-Daily-total plots communicate trends; primary WAPE still sums individual row errors.
+**Figure 4. M5 daily totals for the validation-leading model.** Adding up the day's series helps readers spot broad swings and sustained underforecasting. On the largest observed test day, March 26, 2016, sales were 11,647 units and LightGBM forecast about 7,406. It underforecast total test sales by 23.82%. The figure helps explain the high shortage cost. WAPE still measures each product and store separately.
 
 | Model | Low-volume test WAPE | High-volume test WAPE | Low-volume error share |
 | --- | --- | --- | --- |
@@ -259,18 +274,18 @@ The moving average therefore outperforms PCA + Ridge and AdaBoost on test WAPE. 
 
 Training-fitted PCA retains 7 of 17 components, explaining 95.45% of the standardized training variance. This criterion is unsupervised and does not guarantee improved forecast accuracy.
 
-| Model | Train sample | Validation | Test | Test NSC q=y_hat | Operational NSC |
-| --- | --- | --- | --- | --- | --- |
-| PCA + Ridge | 26.40% | 21.79% | 17.71% | 0.2422 | 0.2422 |
-| Decision Tree | 21.33% | 16.93% | 16.74% | 0.2430 | 0.2430 |
-| Random Forest | 19.72% | 15.45% | 15.06% | 0.2197 | 0.2197 |
-| AdaBoost | 30.29% | 24.77% | 23.43% | 0.3339 | 0.3339 |
-| Gradient Boosting | 24.36% | 21.57% | 20.07% | 0.3580 | 0.3580 |
-| Histogram Gradient Boosting | 20.08% | 16.00% | 15.63% | 0.2447 | 0.2447 |
-| XGBoost | 21.60% | 18.79% | 18.61% | 0.3194 | 0.3194 |
-| LightGBM L1 | 19.68% | 15.38% | 14.81% | 0.2306 | 0.2306 |
+| Model | Train WAPE | Val. WAPE | Test WAPE | Val. NSC | Test NSC | Op. Test NSC |
+| --- | --- | --- | --- | --- | --- | --- |
+| PCA + Ridge | 26.40% | 21.79% | 17.71% | 0.2788 | 0.2422 | 0.2422 |
+| Decision Tree | 21.33% | 16.93% | 16.74% | 0.2317 | 0.2430 | 0.2430 |
+| Random Forest | 19.72% | 15.45% | 15.06% | 0.2099 | 0.2197 | 0.2197 |
+| AdaBoost | 30.29% | 24.77% | 23.43% | 0.3283 | 0.3339 | 0.3339 |
+| Gradient Boosting | 24.36% | 21.57% | 20.07% | 0.3769 | 0.3580 | 0.3580 |
+| Histogram Gradient Boosting | 20.08% | 16.00% | 15.63% | 0.2448 | 0.2447 | 0.2447 |
+| XGBoost | 21.60% | 18.79% | 18.61% | 0.3155 | 0.3194 | 0.3194 |
+| LightGBM L1 | 19.68% | 15.38% | 14.81% | 0.2313 | 0.2306 | 0.2306 |
 
-| Model | Test shortage | Test excess | Fit seconds | Test predict seconds | Model MB |
+| Model | Test shortage | Test excess | Fit seconds | Test predict seconds | Model MiB |
 | --- | --- | --- | --- | --- | --- |
 | PCA + Ridge | 3,635,200.19 | 6,252,066.88 | 1.21 | 0.07 | 0.003 |
 | Decision Tree | 4,218,630.22 | 5,130,428.71 | 5.32 | 0.03 | 0.173 |
@@ -304,9 +319,11 @@ The lowest validation WAPE is from LightGBM L1; lowest validation continuous NSC
 
 ![favorita comparison](figures/favorita_comparison.png)
 
+**Figure 5. Favorita accuracy and fitting time.** The bars show that LightGBM and Random Forest were close in validation WAPE. The scatter shows a wider difference in fitting time: 14.97 seconds for LightGBM and 133.84 seconds for Random Forest. Forest had the lower stocking cost. When compute or forecast accuracy matters, LightGBM is the better fit in this comparison. When shortage is weighted twice as much as excess, the forest's different quantity balance matters.
+
 ![favorita daily totals](figures/favorita_predictions.png)
 
-Daily-total plots communicate trends; primary WAPE still sums individual row errors.
+**Figure 6. Favorita daily totals for the validation-leading model.** The line chart shows whether the model follows the scale of daily sales and where peaks escape it. On the largest observed test day, April 1, 2017, actual sales were about 562,706 family sales units and LightGBM forecast about 438,521. Across test, the net bias was only -1.71%, so a small overall bias can still hide a large shortfall on a peak day.
 
 | Model | Low-volume test WAPE | High-volume test WAPE | Low-volume error share |
 | --- | --- | --- | --- |
@@ -333,11 +350,57 @@ On test, seasonal naive has WAPE 19.11% and continuous NSC 0.2873. It beats AdaB
 
 Seasonal naive outperforms AdaBoost and Gradient Boosting on test WAPE and also beats XGBoost on continuous NSC. Its validation WAPE also beats XGBoost. Favorita AdaBoost's low-volume test WAPE is 327.43%: absolute error 670,673.06 divided by actual sales 204,829.66. Mean forecast is 23.47, versus mean observed sales 5.74; bias is +308.54%. Thus this is substantial overforecasting amplified by a small denominator, not merely an innocuous percentage artifact. This group contributes 5.13% of AdaBoost's total error. A shared weak-learner/reweighting recipe can struggle across highly heterogeneous target scales, but this run does not isolate a causal mechanism.
 
-## 12. Earlier experiments and practical conclusions
+## 12. Conclusion
 
-The full-data 21-feature M5 reference scored 59.94% full-training WAPE, 64.64% validation and 60.06% test. Its separate development ensemble Round 3 scored 63.41% latest validation and 62.93% pooled across six earlier folds, but has no final test score. The 21-feature full-training Favorita transfer model scored 17.72% training, 14.37% validation and 14.32% test. The earlier Favorita model suite and M5 three-origin budget benchmark use different settings and are supplementary. See experiments.md for each source and scope.
+The 14-day history contains useful forecasting signal in both retail panels. Under the common recipe, LightGBM led the eight models on validation WAPE. Its reported M5 test WAPE was 60.38%, versus 65.14% for the 28-day moving average. On Favorita it scored 14.81%, versus 19.11% for seasonal naive, the stronger simple baseline there. These comparisons improve on the baselines within each dataset. The sales targets differ in granularity, so the two percentages answer different questions.
 
-Forecast accuracy and stock cost can rank models differently under asymmetric shortage costs. High M5 WAPE reflects sparse low-scale observations and residual model error; the project does not claim a proven error floor or corrupt source. A better-aggregated second dataset is supporting evidence of useful learning, not proof of superiority at equal grain. The final deliverable supplies both y_hat and q, cost totals, exact dates, eligible/excluded counts, all-model analysis and reproducible model artifacts.
+The forecast and the stock decision should be assessed separately. On M5, Random Forest's continuous NSC of 0.9646 beat LightGBM's 1.0248 despite higher WAPE. On Favorita the same comparison was 0.2197 versus 0.2306. The doubled shortage cost favors a different balance of errors. Our whole-unit policy for M5 tests a fixed rounding rule and keeps the continuous comparator visible. A retailer would first confirm the cost weights and evaluate any tuned policy on a new future window.
+
+The final results are reproducible comparisons on known periods. The main remaining evaluation gap is a genuinely untouched future window for both datasets. Missing stock status also means our forecast is for recorded sales. We cannot infer how much customers would have bought if all shelves had been full.
+
+## Links and references
+
+- [High-4 GitHub repository and reproduction commands](https://github.com/Ayush-patel9/High-4)
+- [Assignment brief](https://github.com/Ayush-patel9/High-4/blob/main/Topic3_Retail_Stock_Planning.pdf)
+- [Dashboard files and run instructions](https://github.com/Ayush-patel9/High-4#run-the-interface)
+- [Machine-readable comparison](https://github.com/Ayush-patel9/High-4/blob/main/reports/final_comparison.json) · [Independent verification](https://github.com/Ayush-patel9/High-4/blob/main/reports/result_verification.json)
+- [Forecast and stock quantity archive and schema](https://github.com/Ayush-patel9/High-4/tree/main/results) · [Fitted model archives](https://github.com/Ayush-patel9/High-4/tree/main/models/final)
+- [All earlier experiment configurations and evidence](https://github.com/Ayush-patel9/High-4/blob/main/reports/experiments.md)
+- [AutoGluon FEV source collection](https://huggingface.co/datasets/autogluon/fev_datasets) · [M5 organizer resources](https://github.com/Mcompetitions/M5-methods)
+- [WAPE interpretation](https://robjhyndman.com/hyndsight/wape.html) · [Stocking cost and the newsvendor quantile](https://ocw.mit.edu/courses/15-772j-d-lab-supply-chains-fall-2014/6952be57b43aa185119c6f114908bcc5_MIT15_772JF14_Newsboy.pdf)
+
+## Archive. How the original M5 experiment evolved
+
+### Why we started with M5
+
+We picked the California FOODS_3 subset because it matches the brief's individual product and store decision and gives us 4.55 million daily records. We first built a clean baseline we could explain. The 28-day moving average uses sales through t-14 and forecast 2.06 units per product and store per day on the latest 42-day development block. Actual sales averaged 1.94 units. Its WAPE was 74.60%, based on the absolute error of each product/store/day forecast. Matching the overall average alone can hide large errors on individual rows.
+
+### What improved and what did not
+
+| Earlier experiment | Latest M5 validation WAPE | What we learned |
+| --- | --- | --- |
+| 28-day moving average | 74.60% | Four weeks of history give a simple benchmark for noisy daily sales. |
+| Gradient Boosting, 250k rows and 21 predictors | 72.87% | Nonlinear residual modelling improved on the moving average, but other boosting configurations gave larger gains. |
+| Full-training LightGBM reference | 64.64% | The frozen 21-feature model used 3.83 million fitting rows and an absolute-error objective aligned with WAPE. |
+| Round 1 blend | 63.73% | Volume-specific weights combined models with different biases. Its provisional NSC, 1.0667, was best among the three rounds and the reference under q = y_hat. |
+| Round 2 blend | 65.04% | Extra weekly, annual and cross-store history helped earlier folds but missed the holiday-heavy latest block. |
+| Round 3 blend | 63.41% | We combined regularized models and added three earlier seasonal folds. Pooled WAPE improved from 64.00% to 62.93%, with gains in all six folds. |
+
+The project also tried Random Forest variants, cross-store history and per-store specialists. None improved on the full-training reference on the latest development block. Cross-store history narrowly missed its predefined earlier-fold improvement threshold. The specialist blend improved its earlier folds but scored 64.76% on the latest block. We kept the global model as the reference because the late-period results did not justify replacing it with those variants. Round 3 improved latest WAPE by 11.19 percentage points over the moving average, but it underforecast total sales by 24.3%. Its NSC of 1.0729 was slightly above the reference's 1.0724. Forecast error and stock cost led to different choices. [Ensemble results](https://github.com/Ayush-patel9/High-4/blob/main/reports/m5_ensemble_results.md) · [M5-only model comparison](https://github.com/Ayush-patel9/High-4/blob/main/reports/m5_model_comparison.md)
+
+### Why the error stayed high
+
+The latest block had 138,054 rows and 267,839 units sold. Just under 52% of rows had zero sales. The reference missed by about 1.25 units per row on average, which is substantial next to mean sales of 1.94 units. Positive-sales days contributed about 80% of error. Days with ten or more units were about 4% of rows but over a quarter of error. A simple rule for zeros therefore would have addressed only one piece of the problem. The 14-day cutoff also limits how quickly the forecast can react to demand changes, and usable future price, promotion and stock signals were unavailable. [Forecast accuracy audit](https://github.com/Ayush-patel9/High-4/blob/main/reports/forecast_accuracy_analysis.md)
+
+### Why we stopped treating the M5-only recipe as the final comparison
+
+M5 stayed in the submission. We archived its specialized 21-feature and ensemble runs because we wanted to compare the same eight models and inputs on two different retail problems. Favorita was a check that the method could learn outside M5. Its larger store-family totals and fewer zero-sales rows make its WAPE a different measurement problem. The smaller percentage does not establish a better model at the SKU level.
+
+### What the stock policy experiment changed
+
+The first policy trials rounded both the safety margin and the quantile forecast upward. That reduced shortage but added excess on sparse days because a small positive quantity became one unit. The team compared scaling and rounding on two earlier development windows. The nearest-integer quantile policy reached 1.01246 NSC on the latest block, versus 1.13332 for upward rounding and 1.07245 for the continuous point forecast. This illustrates why the quantity rule matters after fitting, and why a policy calibrated for one model should not automatically be applied to another. The shared two-dataset tables use the fixed policies described in Section 7. [Historical policy audit](https://github.com/Ayush-patel9/High-4/blob/main/reports/forecast_accuracy_analysis.md)
+
+The earlier frozen M5 LightGBM was evaluated separately at 60.06% test WAPE. Round 3's 63.41% is a development result. Its richer feature recipe and six-fold selection distinguish it from the final shared LightGBM, and the later folds were added after seeing earlier development results. Round 3 has no final test score. Keeping these runs separate makes it possible to explain the project history without implying that any one result meets all three goals of lower forecast error, lower stock cost and a fresh holdout result. [Fixed-reference evaluation](https://github.com/Ayush-patel9/High-4/blob/main/reports/m5_reference_split_evaluation.md) · [Favorita transfer check](https://github.com/Ayush-patel9/High-4/blob/main/reports/retail_transfer_check.md)
 
 ### Objective functions, underforecasting and inventory cost
 
@@ -460,7 +523,7 @@ All eight final model families appear for both datasets and both scored partitio
 
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25�75% | 108,364 | 94.49% | 92.19% | 90.52% | 102.00% | 91.04% | 80.20% | 83.51% | 79.97% |
+| 25–75% | 108,364 | 94.49% | 92.19% | 90.52% | 102.00% | 91.04% | 80.20% | 83.51% | 79.97% |
 | 75%+ | 5,942 | 162.27% | 142.20% | 141.34% | 241.91% | 164.62% | 96.92% | 119.24% | 96.95% |
 | <25% | 153,533 | 60.04% | 62.23% | 60.52% | 63.09% | 56.62% | 55.59% | 55.62% | 55.20% |
 
@@ -586,7 +649,7 @@ LightGBM L1: aggregate bias is -19.63%; low-volume WAPE is 98.15%, contributing 
 
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25�75% | 546,141 | 83.71% | 81.89% | 80.47% | 85.59% | 79.88% | 75.28% | 77.07% | 75.19% |
+| 25–75% | 546,141 | 83.71% | 81.89% | 80.47% | 85.59% | 79.88% | 75.28% | 77.07% | 75.19% |
 | 75%+ | 35,320 | 136.89% | 125.75% | 124.70% | 163.86% | 128.21% | 93.62% | 110.78% | 93.77% |
 | <25% | 743,503 | 48.45% | 49.82% | 47.85% | 51.22% | 49.83% | 47.89% | 48.35% | 47.92% |
 
@@ -759,7 +822,7 @@ LightGBM L1: aggregate bias is -23.82%; low-volume WAPE is 94.49%, contributing 
 
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25�75% | 1,568,413 | 24.01% | 18.50% | 16.82% | 36.51% | 17.73% | 15.57% | 15.28% | 15.11% |
+| 25–75% | 1,568,413 | 24.01% | 18.50% | 16.82% | 36.51% | 17.73% | 15.57% | 15.28% | 15.11% |
 | 75%+ | 958 | 548.44% | 202.32% | 192.68% | 3773.20% | 921.35% | 94.34% | 142.53% | 92.07% |
 | <25% | 11,965,146 | 21.45% | 16.71% | 15.26% | 22.93% | 22.00% | 16.05% | 19.24% | 15.41% |
 
@@ -932,7 +995,7 @@ LightGBM L1: aggregate bias is -0.11%; low-volume WAPE is 49.12%, contributing 1
 
 | Group | Observed sales | PCA | DT | RF | ADA | GB | HGB | XGB | LGB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25�75% | 6,513,049 | 23.76% | 20.35% | 18.62% | 33.19% | 17.31% | 16.63% | 16.04% | 16.13% |
+| 25–75% | 6,513,049 | 23.76% | 20.35% | 18.62% | 33.19% | 17.31% | 16.63% | 16.04% | 16.13% |
 | 75%+ | 12,604 | 671.86% | 389.50% | 402.64% | 1342.76% | 326.77% | 100.93% | 128.58% | 102.09% |
 | <25% | 49,317,072 | 16.74% | 16.17% | 14.49% | 21.80% | 20.36% | 15.48% | 18.93% | 14.61% |
 
@@ -953,12 +1016,3 @@ Histogram Gradient Boosting: aggregate bias is -2.04%; low-volume WAPE is 53.76%
 XGBoost: aggregate bias is -8.04%; low-volume WAPE is 57.63%, contributing 1.14% of total absolute error. Highest store WAPE is 46.53% at 32.0, contributing 0.89% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
 
 LightGBM L1: aggregate bias is -1.71%; low-volume WAPE is 53.62%, contributing 1.33% of total absolute error. Highest store WAPE is 44.95% at 32.0, contributing 1.08% of error. These are descriptive group differences; small observed-sales denominators can amplify WAPE without dominating total error. The calibration table shows whether actual means exceed forecasts within particular prediction ranges.
-
-
-## References
-
-- Project brief: Topic3_Retail_Stock_Planning.pdf, supplied assignment source.
-- AutoGluon FEV datasets: https://huggingface.co/datasets/autogluon/fev_datasets
-- M5 organizer resources: https://github.com/Mcompetitions/M5-methods
-- WAPE interpretation: https://robjhyndman.com/hyndsight/wape.html
-- MIT newsvendor lecture: https://ocw.mit.edu/courses/15-772j-d-lab-supply-chains-fall-2014/6952be57b43aa185119c6f114908bcc5_MIT15_772JF14_Newsboy.pdf

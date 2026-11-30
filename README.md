@@ -4,7 +4,7 @@ Daily retail forecasting and stock planning with a 14-day information cutoff. Th
 
 ## Start here
 
-- [Final report (PDF)](reports/final_report.pdf) and [editable report](reports/final_report.md)
+- [Final report (PDF)](reports/3_High-4.pdf) and [editable report](reports/final_report.md)
 - [Interactive dashboard](dashboard/index.html), including both datasets, all eight models, baselines, costs and three systematic analyses
 - [Experiment catalog](reports/experiments.md), with separate earlier reference/ensemble/transfer configurations
 - [Machine-readable results](reports/final_comparison.json) and [independent result verification](reports/result_verification.json)
@@ -75,6 +75,14 @@ python scripts/fetch_fev_favorita_1d.py
 The M5 command also creates development-only splits for earlier experiments. Both upstream array files contain the full timeline; downloading them transports test bytes. The final evaluator intentionally opens the test period, while development scripts retain their input-date guards.
 
 ## Reproduce the final comparison
+
+To rebuild the submission PDF from the committed results and figures without fitting models or reopening the source data, install `requirements-report.txt` and run:
+
+```sh
+python scripts/build_submission.py --report-only
+```
+
+To reproduce the underlying comparison and rebuild every artifact from a fresh evaluation, run:
 
 ```powershell
 python scripts/run_final_comparison.py --output-dir models/final_comparison_reproduction
