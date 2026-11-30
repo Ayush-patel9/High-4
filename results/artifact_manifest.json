@@ -1,13 +1,13 @@
 {
-  "models\\final\\favorita_models.zip": {
+  "models/final/favorita_models.zip": {
     "sha256": "195b22e1d74964e648b8e08308d57f1d4ad17d26ddadb0835aef7fea86931ae7",
     "bytes": 4228688
   },
-  "models\\final\\m5_models.zip": {
+  "models/final/m5_models.zip": {
     "sha256": "14657bd0efa489209b5ed4d3de8d22a2a966275c822b152d17e75120b370971b",
     "bytes": 4171382
   },
-  "results\\final_forecasts.zip": {
+  "results/final_forecasts.zip": {
     "sha256": "b63003b41f36370c8cc1606cd4ef98dabee0fba71e3d8d5af40788da854cbbf1",
     "bytes": 26470675
   }

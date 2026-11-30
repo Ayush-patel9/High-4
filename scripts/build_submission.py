@@ -171,7 +171,7 @@ def main():
     manifest={}
     import hashlib
     for path in [*(ROOT/'models/final').glob('*.zip'),results/'final_forecasts.zip']:
-        manifest[str(path.relative_to(ROOT))]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'bytes':path.stat().st_size}
+        manifest[path.relative_to(ROOT).as_posix()]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'bytes':path.stat().st_size}
     (results/'artifact_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     print('Generated final report, PDF, figures, dashboard bundle and fitted-model archives')
 

@@ -17,6 +17,7 @@ class FinalProtocolTests(unittest.TestCase):
     def test_published_archives_match_manifest(self):
         root=Path(__file__).resolve().parents[1]
         for name,meta in json.loads((root/'results/artifact_manifest.json').read_text()).items():
+            self.assertNotIn('\\',name,'Published manifest paths must be portable')
             path=root/name
             self.assertEqual(path.stat().st_size,meta['bytes'])
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),meta['sha256'])
