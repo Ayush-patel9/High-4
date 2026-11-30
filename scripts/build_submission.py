@@ -24,6 +24,8 @@ def table(headers,rows):
 
 
 def render_pdf(markdown,destination):
+    from reportlab import rl_config
+    rl_config.invariant=1
     from reportlab.platypus import SimpleDocTemplate,Paragraph,Spacer,Table,TableStyle,Image,Preformatted
     from reportlab.lib.styles import getSampleStyleSheet,ParagraphStyle
     from reportlab.lib import colors

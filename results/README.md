@@ -19,13 +19,14 @@ M5 has 535,781 eligible rows and Favorita 106,808. Five M5 test-only series with
 `artifact_manifest.json` records archive hashes and byte sizes. To inspect the tables without extracting:
 
 ```python
-from io import BytesIO
 from zipfile import ZipFile
-import pandas as pd
+from tempfile import TemporaryDirectory
+import duckdb
 
-with ZipFile("results/final_forecasts.zip") as archive:
-    forecasts = pd.read_parquet(BytesIO(archive.read("m5_test_predictions.parquet")))
-print(forecasts.head())
+with TemporaryDirectory() as folder, ZipFile("results/final_forecasts.zip") as archive:
+    path = archive.extract("m5_test_predictions.parquet", folder)
+    forecasts = duckdb.sql("SELECT * FROM read_parquet(?) LIMIT 5", params=[path]).df()
+    print(forecasts)
 ```
 
-Install a pandas Parquet engine for that example, or use the project's pinned DuckDB to read an extracted file. To independently reconcile generated results, run `scripts/verify_final_results.py` against the reproduced local run directory. Both test periods were already observed during development diagnostics; these archives do not establish a new blind evaluation.
+The example uses the project's pinned dependencies. To independently reconcile generated results, run `scripts/verify_final_results.py` against the reproduced local run directory. Both test periods were already observed during development diagnostics; these archives do not establish a new blind evaluation.
