@@ -23,6 +23,24 @@ python -m http.server 8000
 
 Open <http://localhost:8000/dashboard/>. Select a dataset, partition, model and error group. The final page shows all-model scores, stocking costs, daily predictions, efficiency, calibration and CSV export. The Experiments page includes earlier runs; M5 diagnostics retains the original reference views. Figures aggregate daily totals for readability, while WAPE always sums series/day errors.
 
+<!-- GENERATED RESULTS START -->
+## Measured model comparison
+
+Same 17 predictors and 250,000 shared fitting rows per dataset. These known-period scores are descriptive.
+
+| Model | M5 validation | M5 test | Favorita validation | Favorita test |
+| --- | --- | --- | --- | --- |
+| PCA + Ridge | 76.25% | 65.34% | 21.79% | 17.71% |
+| Decision Tree | 76.12% | 65.07% | 16.93% | 16.74% |
+| Random Forest | 74.45% | 63.35% | 15.45% | 15.06% |
+| AdaBoost | 82.80% | 68.39% | 24.77% | 23.43% |
+| Gradient Boosting | 72.94% | 64.31% | 21.57% | 20.07% |
+| Histogram Gradient Boosting | 66.47% | 60.40% | 16.00% | 15.63% |
+| XGBoost | 68.32% | 61.85% | 18.79% | 18.61% |
+| LightGBM L1 | 66.15% | 60.38% | 15.38% | 14.81% |
+
+<!-- GENERATED RESULTS END -->
+
 ## Environment and checks
 
 Use Python 3.12 and the pinned package versions. Node.js 24 is used for dashboard logic tests.

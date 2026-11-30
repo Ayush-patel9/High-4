@@ -79,6 +79,15 @@ def main():
     args=parser.parse_args()
     report=json.loads((args.run_dir/'report.json').read_text(encoding="utf-8"))
     if set(report['datasets'])!={'m5','favorita'}:raise ValueError('Both completed datasets required')
+    summary='## Measured model comparison\n\nSame 17 predictors and 250,000 shared fitting rows per dataset. These known-period scores are descriptive.\n\n'
+    summary+=table(['Model','M5 validation','M5 test','Favorita validation','Favorita test'],[
+        [LABELS[key],*[f"{report['datasets'][name]['models'][key]['splits'][role]['wape']:.2%}" for name in ['m5','favorita'] for role in ['validation','test']]] for key in LABELS])
+    readme=ROOT/'README.md';body=readme.read_text(encoding='utf-8')
+    begin='<!-- GENERATED RESULTS START -->';end='<!-- GENERATED RESULTS END -->'
+    block=begin+'\n'+summary+end
+    if begin in body:body=body[:body.index(begin)]+block+body[body.index(end)+len(end):]
+    else:body=body.replace('## Environment and checks',block+'\n\n## Environment and checks')
+    readme.write_text(body,encoding='utf-8')
     (ROOT/'reports/final_comparison.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     (ROOT/'dashboard/final-data.js').write_text('// Generated from reports/final_comparison.json.\nwindow.HIGH4_FINAL = '+json.dumps(report,separators=(',',':'),allow_nan=False)+';\n')
     figdir=ROOT/'reports/figures';figdir.mkdir(exist_ok=True)
