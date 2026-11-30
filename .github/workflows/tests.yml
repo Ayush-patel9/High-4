@@ -20,4 +20,4 @@ jobs:
           node-version: '24'
       - run: node tests/dashboard_benchmarks.test.cjs
       - run: node tests/dashboard_final.test.cjs
-      - run: node --check dashboard/final.js && node --check dashboard/app.js && node --check dashboard/experiments.js
+      - run: node --check dashboard/final.js && node --check dashboard/forecast.js && node --check dashboard/app.js && node --check dashboard/experiments.js

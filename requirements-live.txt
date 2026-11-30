@@ -1,0 +1,4 @@
+duckdb==2.0.1
+lightgbm==4.7.0
+numpy==2.3.5
+scipy==1.18.1

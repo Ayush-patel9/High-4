@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#192d23">
+  <title>Live forecast · High-4</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="final.css">
+  <link rel="stylesheet" href="live.css">
+  <script defer src="forecast.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#forecast">Skip to forecast</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">High-4 <span class="brand-sub">Retail stock planning</span></a>
+      <nav class="navigation" aria-label="Project">
+        <a href="forecast.html" aria-current="page">Live forecast</a>
+        <a href="index.html">Model results</a>
+        <a href="experiments.html">Earlier work</a>
+        <a href="../reports/3_High-4.pdf">Report PDF</a>
+      </nav>
+    </div>
+  </header>
+  <main id="forecast" class="workspace live-workspace" tabindex="-1">
+    <div class="page-heading">
+      <div>
+        <h1>Plan stock for a day</h1>
+        <p class="page-context">Enter past sales for one item or product family at one store. Get an estimate of what will sell and how much to have on hand.</p>
+      </div>
+      <a class="button button-secondary" href="index.html">See model results</a>
+    </div>
+
+    <noscript><p class="status-banner">Enable JavaScript to run a forecast.</p></noscript>
+    <p id="server-message" class="status-banner" hidden>
+      The forecast service is offline. Start the <a href="https://github.com/Ayush-patel9/High-4#run-a-live-forecast">local forecast server</a>, then open the address it prints.
+    </p>
+
+    <div class="live-grid">
+      <form id="forecast-form" class="panel live-form">
+        <div class="live-fields">
+          <label for="forecast-model">Sales type
+            <select id="forecast-model" aria-describedby="sales-type-help">
+              <option value="m5">Individual product · Walmart M5</option>
+              <option value="favorita">Product family · Favorita</option>
+            </select>
+          </label>
+          <label for="forecast-date">Day to forecast
+            <input id="forecast-date" type="date" min="1901-01-01" max="9999-12-31" required>
+          </label>
+        </div>
+        <p class="field-help" id="sales-type-help">Use whole units for a product. The product family model also accepts fractions.</p>
+        <p class="cutoff-note" id="cutoff-note" aria-live="polite">Use sales recorded at least 14 days before the forecast date.</p>
+
+        <div class="history-heading">
+          <label for="sales-history">Daily sales history</label>
+          <button class="button button-quiet" type="button" id="load-example">Use example sales</button>
+        </div>
+        <textarea id="sales-history" rows="8" required maxlength="128000" spellcheck="false"
+          aria-describedby="history-help" placeholder="date,sales&#10;2026-11-14,4&#10;2026-11-15,0&#10;2026-11-16,7"></textarea>
+        <p class="field-help" id="history-help">Use one line per day, with the date and sales separated by a comma. Write 0 for a day with no sales. Leave missing days out.</p>
+        <div class="upload-row">
+          <label for="sales-file">Or upload a CSV file</label>
+          <input id="sales-file" type="file" accept=".csv,text/csv,text/plain">
+        </div>
+        <details>
+          <summary>How much history should I enter?</summary>
+          <p>Use the last 56 days through the date shown above if you have them. You can also include the matching weekday 52 weeks before the forecast date.</p>
+        </details>
+        <div class="forecast-actions">
+          <button id="run-forecast" class="button button-primary" type="submit">Get forecast</button>
+          <button id="clear-history" class="button button-quiet" type="button">Clear sales</button>
+          <span id="history-source" class="field-help"></span>
+        </div>
+        <p id="forecast-error" class="form-error" role="alert" hidden></p>
+      </form>
+
+      <section id="forecast-result" class="panel live-result" aria-labelledby="result-title">
+        <h2 id="result-title">Your stock plan</h2>
+        <div id="forecast-pending" class="result-empty" role="status">Add sales history and run a forecast to see your stock plan.</div>
+        <div id="forecast-values" aria-live="polite" hidden>
+          <p id="result-date" class="result-date"></p>
+          <dl class="plan-values">
+            <div><dt>Expected sales</dt><dd id="expected-sales"></dd></div>
+            <div><dt>Stock quantity</dt><dd id="stock-quantity"></dd></div>
+          </dl>
+          <p id="quantity-note" class="field-help"></p>
+          <dl class="plan-details">
+            <div><dt>Latest allowed sales date</dt><dd id="result-cutoff"></dd></div>
+            <div><dt>Recent days supplied</dt><dd id="result-days"></dd></div>
+            <div><dt>Same weekday last year</dt><dd id="result-annual"></dd></div>
+            <div><dt>Forecast model</dt><dd id="result-model"></dd></div>
+          </dl>
+          <p id="short-history" class="result-note" hidden>Some recent sales days are missing. The model will estimate from the history you supplied.</p>
+          <button class="button button-secondary" id="download-forecast" type="button">Download forecast CSV</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="final-footer">High-4 · Retail stock planning</footer>
+</body>
+</html>

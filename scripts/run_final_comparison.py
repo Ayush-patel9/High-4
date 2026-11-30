@@ -18,17 +18,12 @@ import xgboost
 from threadpoolctl import threadpool_limits
 
 from benchmark_retail_models import MODEL_NAMES, fit_predict
-from build_m5_features import GROUPS, EXTRA_FEATURES
-from m5_feature_sql import build_feature_table
+from m5_feature_sql import COMMON_FEATURES, build_common_feature_table
 from m5_metrics import point_metrics, stocking_metrics, stock_quantity
 from prepare_m5_subset import SOURCE_SHA256
 from train_m5_models import PROJECT
 
-FEATURES = ['sales_lag_14d','sales_lag_21d','sales_lag_28d','sales_lag_42d',
-            'sales_lag_56d','sales_lag_364d','sales_mean_7d','sales_mean_28d',
-            'sales_mean_56d','sales_std_28d','sales_nonzero_rate_28d',
-            'sales_observed_days_28d','day_of_week','month','day_of_month',
-            'day_of_year','iso_week_of_year']
+FEATURES = list(COMMON_FEATURES)
 FAVORITA_SHA = '67cb55451afdec909198a04a529f2d153db23e1dfcdee92d9423628ce5e4cf6b'
 
 
@@ -90,7 +85,7 @@ def run_dataset(name, output):
         days=(end-start).days+1; n_test=round(.1*days)
         test_start=end-timedelta(days=n_test-1); valid_start=test_start-timedelta(days=42)
         cutoff=valid_start-timedelta(days=14)
-        build_feature_table(db,GROUPS,EXTRA_FEATURES)
+        build_common_feature_table(db)
         # Full history remains present while every window expression is computed.
         projection=','.join(FEATURES)
         train=db.sql(f'SELECT series_id,store_id,date,units_sold,{projection} FROM features WHERE date<=? ORDER BY series_id,date',params=[cutoff]).df()

@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 
-from m5_feature_sql import build_feature_table, historical
+from m5_feature_sql import EXTRA_CALENDAR, build_feature_table, historical
 from split_m5_data import DATA_DIR, DEVELOPMENT_FILES, FORECAST_LEAD, MANIFEST, VALID_SALES
 
 
@@ -16,8 +16,7 @@ GROUPS = ("recent_lags", "rolling_history", "calendar", "annual_history", "item_
 EXTRA_FEATURES = {
     "sales_lag_35d": historical("max(units_sold)", 35, 35),
     "sales_zero_fraction_28d": historical("avg((units_sold = 0)::INT)", 41),
-    "day_of_year": "dayofyear(date)::USMALLINT",
-    "iso_week_of_year": "week(date)::UTINYINT",
+    **EXTRA_CALENDAR,
     "is_new_years_day": "(month(date) = 1 AND day(date) = 1)",
     "is_independence_day": "(month(date) = 7 AND day(date) = 4)",
     "is_thanksgiving": "(month(date) = 11 AND day(date) BETWEEN 22 AND 28 AND isodow(date) = 4)",

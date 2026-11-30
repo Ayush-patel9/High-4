@@ -46,18 +46,33 @@ FEATURE_GROUPS = {
     },
 }
 
+EXTRA_CALENDAR = {
+    "day_of_year": "dayofyear(date)::USMALLINT",
+    "iso_week_of_year": "week(date)::UTINYINT",
+}
+COMMON_GROUPS = ("recent_lags", "rolling_history", "calendar", "annual_history")
+COMMON_FEATURES = (
+    "sales_lag_14d", "sales_lag_21d", "sales_lag_28d", "sales_lag_42d",
+    "sales_lag_56d", "sales_lag_364d", "sales_mean_7d", "sales_mean_28d",
+    "sales_mean_56d", "sales_std_28d", "sales_nonzero_rate_28d",
+    "sales_observed_days_28d", "day_of_week", "month", "day_of_month",
+    "day_of_year", "iso_week_of_year",
+)
+
 
 def feature_names(groups):
     return [column for group in groups for column in FEATURE_GROUPS[group]]
 
 
-def build_feature_table(db, groups=tuple(FEATURE_GROUPS), extra_features=None):
+def build_feature_table(db, groups=tuple(FEATURE_GROUPS), extra_features=None, *, selected=None):
     expressions = {
         column: expression
         for group in groups
         for column, expression in FEATURE_GROUPS[group].items()
     }
     expressions.update(extra_features or {})
+    if selected is not None:
+        expressions = {name: expressions[name] for name in selected}
     columns = ",\n".join(f"{expression} AS {name}" for name, expression in expressions.items())
     source = "development"
     if "other_store_history" in groups:
@@ -73,3 +88,8 @@ def build_feature_table(db, groups=tuple(FEATURE_GROUPS), extra_features=None):
         SELECT series_id, date, units_sold, {columns}
         FROM {source}
     """)
+
+
+def build_common_feature_table(db):
+    """Build the ordered inputs for the final comparison models."""
+    build_feature_table(db, COMMON_GROUPS, EXTRA_CALENDAR, selected=COMMON_FEATURES)

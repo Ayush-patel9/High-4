@@ -1,46 +1,213 @@
 (() => {
-  'use strict';
-  const data=window.HIGH4_FINAL, $=id=>document.getElementById(id);
-  if(!data?.datasets){$('missing').hidden=false;return;}
-  const labels={pca_ridge:'PCA + Ridge',decision_tree:'Decision Tree',random_forest:'Random Forest',adaboost:'AdaBoost',gradient_boosting:'Gradient Boosting',hist_gradient_boosting:'Histogram Gradient Boosting',xgboost:'XGBoost',lightgbm_l1:'LightGBM L1',moving_average:'Moving average',seasonal_naive:'Seasonal naive · lag 14',series_average:'Series average'};
-  const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const num=x=>x==null?'—':Number(x).toLocaleString('en-US',{maximumFractionDigits:2});
-  const pct=x=>x==null?'—':(100*x).toFixed(2)+'%';
-  const dec=x=>x==null?'—':x.toFixed(4);
-  function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<'+(i?'td':'th scope="row"')+'>'+esc(x)+'</'+(i?'td':'th')+'>').join('')+'</tr>').join('')+'</tbody></table>';}
-  for(const [k,v] of Object.entries(labels).filter(([k])=>data.datasets.m5.models[k]))$('model').add(new Option(v,k));
-  $('model').value='lightgbm_l1';
-  function state(){const d=data.datasets[$('dataset').value], split=$('split').value, key=$('model').value;return {d,split,key,m:d.models[key].splits[split]};}
-  function lineChart(rows){
-    if(!rows.length)return '<p class="chart-empty">Daily aggregation is omitted for the in-sample training diagnostic.</p>';
-    const w=760,h=260,p=38,max=Math.max(1,...rows.flatMap(x=>[x.actual_units,x.predicted_sales]));
-    const points=field=>rows.map((x,i)=>`${p+i*(w-2*p)/Math.max(1,rows.length-1)},${h-p-x[field]*(h-2*p)/max}`).join(' ');
-    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Daily actual and predicted total sales"><line x1="${p}" y1="${h-p}" x2="${w-p}" y2="${h-p}" stroke="#ccd4c8"/><text x="${p}" y="18" font-size="12" fill="#5a645a">${esc(num(max))} sales</text><polyline fill="none" stroke="#234e39" stroke-width="2" points="${points('actual_units')}"/><polyline fill="none" stroke="#a65035" stroke-width="2" points="${points('predicted_sales')}"/><text x="${p}" y="${h-9}" font-size="12">${esc(rows[0].group)}</text><text x="${w-p}" y="${h-9}" text-anchor="end" font-size="12">${esc(rows.at(-1).group)}</text></svg>`;
+  "use strict";
+  const data = window.HIGH4_FINAL;
+  const $ = (id) => document.getElementById(id);
+  if (!data?.datasets) {
+    $("missing").hidden = false;
+    $("download").disabled = true;
+    return;
   }
-  function render(){
-    const {d,split,key,m}=state();
-    $('context').textContent=`Fit labels through ${d.fit_through} · ${num(d.training_sample_rows)} shared fit rows · ${split==='test'?d.test_start+' to '+d.end:split==='validation'?d.validation_start+' to '+d.validation_end:'in-sample fit subset'} · ${num(m.rows)} scored rows · ${num(d.excluded_test_series)} test-only series excluded`;
-    $('metrics').innerHTML=[['Forecast WAPE',pct(m.wape),'Series/day absolute error'],['Stocking NSC',dec(m.nsc),'Continuous q = y_hat'],['Mean observed sales',num(m.mean_sales),'Sales per scored row'],['Zero-sales rows',pct(m.zero_fraction),'Observed zeros retained']].map(([label,value,detail])=>`<article><p>${esc(label)}</p><strong>${esc(value)}</strong><small>${esc(detail)}</small></article>`).join('');
-    const rows=Object.entries(d.models).map(([k,v])=>{const s=v.splits[split];return [labels[k],pct(v.splits.training_sample.wape),pct(v.splits.validation.wape),pct(v.splits.test.wape),dec(s.nsc),dec(s.operational_nsc),num(s.shortage),num(s.excess)];});
-    $('comparison').innerHTML=table(['Model','Training sample','Validation','Test','NSC · selected split','Operational NSC','Shortage · q=y_hat','Excess · q=y_hat'],rows);
-    $('operational').innerHTML=table(['Model','Quantity rule','Shortage','Excess','Stock cost','NSC'],Object.entries(d.models).map(([k,v])=>{const s=v.splits[split];return [labels[k],s.stocking_policy,num(s.operational_shortage),num(s.operational_excess),num(2*s.operational_shortage+s.operational_excess),dec(s.operational_nsc)];}));
-    if(split!=='training_sample')$('comparison').innerHTML+='<h3>Simple baselines · selected partition</h3>'+table(['Baseline','WAPE','NSC'],Object.entries(d.baselines).map(([k,v])=>[labels[k],pct(v[split].wape),dec(v[split].nsc)]));
-    const daily=m.analysis?.date||[];
-    $('chart').innerHTML=lineChart(daily);
-    $('daily-table').innerHTML=table(['Date','Actual sales','Forecast sales','Row WAPE'],daily.map(r=>[r.group,num(r.actual_units),num(r.predicted_sales),pct(r.wape)]));
-    const efficiency=Object.entries(d.models).map(([k,v])=>[labels[k],num(v.training_seconds),num(v.splits[split].inference_seconds),(v.model_bytes/1048576).toFixed(3),pct(v.splits[split].wape)]);
-    $('efficiency-table').innerHTML=table(['Model','Fit seconds','Predict seconds','Model MB','WAPE'],efficiency);
-    const max=Math.max(...Object.values(d.models).map(v=>v.training_seconds));
-    $('efficiency').innerHTML='<svg viewBox="0 0 600 255" role="img" aria-label="Fit seconds by model">'+Object.entries(d.models).map(([k,v],i)=>`<text x="0" y="${20+i*29}" font-size="11">${esc(labels[k])}</text><rect x="190" y="${8+i*29}" width="${340*v.training_seconds/max}" height="16" rx="3" fill="#63856b"/>`).join('')+'</svg>';
-    const groups=m.analysis?.[$('group').value]||[];
-    $('errors').innerHTML=groups.length?table(['Group','Rows','Actual sales','WAPE','Absolute error','Share of total error','Bias'],groups.map(r=>[r.group,num(r.rows),num(r.actual_units),pct(r.wape),num(r.absolute_error),pct(r.absolute_error/m.absolute_error),pct(r.bias)])):'<p class="chart-empty">Group diagnostics are available for validation and test.</p>';
-    $('calibration').innerHTML=table(['Forecast bin','Rows','Mean actual','Mean forecast'],(m.analysis?.calibration||[]).map(r=>[r.group,num(r.rows),num(r.actual_mean),num(r.forecast_mean)]));
+
+  const labels = {
+    pca_ridge: "PCA + Ridge",
+    decision_tree: "Decision Tree",
+    random_forest: "Random Forest",
+    adaboost: "AdaBoost",
+    gradient_boosting: "Gradient Boosting",
+    hist_gradient_boosting: "Histogram Gradient Boosting",
+    xgboost: "XGBoost",
+    lightgbm_l1: "LightGBM",
+    moving_average: "28-day moving average",
+    seasonal_naive: "Sales two weeks earlier",
+    series_average: "Historical average",
+  };
+  const esc = (value) => String(value).replace(/[&<>"']/g,
+    (symbol) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[symbol]));
+  const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+  const num = (value) => value == null ? "—" : number.format(value);
+  const pct = (value) => value == null ? "—" : (100 * value).toFixed(2) + "%";
+  const dec = (value) => value == null ? "—" : value.toFixed(4);
+  const displayDate = (date) => dateFormat.format(new Date(date + "T00:00:00Z"));
+  const modelPicker = $("model");
+  const dayPicker = $("day-picker");
+  let dailyRows = [];
+  let dailyScope = "";
+
+  for (const key of Object.keys(data.datasets.m5.models)) modelPicker.add(new Option(labels[key], key));
+  modelPicker.value = "lightgbm_l1";
+
+  function state() {
+    const dataset = $("dataset").value;
+    const split = $("split").value;
+    const key = modelPicker.value;
+    const panel = data.datasets[dataset];
+    return { dataset, split, key, panel, current: panel.models[key].splits[split] };
   }
-  for(const id of ['dataset','split','model','group'])$(id).addEventListener('change',render);
-  $('download').addEventListener('click',()=>{
-    const {d,split}=state();const head=['dataset','model','partition','wape','nsc_q_equal_yhat','operational_nsc','shortage','excess','rows','fit_seconds'];
-    const rows=Object.entries(d.models).map(([k,v])=>{const s=v.splits[split];return [$('dataset').value,k,split,s.wape,s.nsc,s.operational_nsc,s.shortage,s.excess,s.rows,v.training_seconds];});
-    const url=URL.createObjectURL(new Blob([[head,...rows].map(r=>r.join(',')).join('\n')],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='high4-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+  function table(headings, rows, selected = -1) {
+    return "<table><thead><tr>" + headings.map((value) => '<th scope="col">' + esc(value) + "</th>").join("")
+      + "</tr></thead><tbody>" + rows.map((row, index) =>
+        '<tr' + (index === selected ? ' class="selected"' : '') + '>' + row.map((value, column) =>
+          column === 0 ? '<th scope="row">' + esc(value) + "</th>" : "<td>" + esc(value) + "</td>").join("") + "</tr>"
+      ).join("") + "</tbody></table>";
+  }
+
+  function renderRanking(panel, split, current) {
+    const scores = Object.entries(panel.models).map(([key, model]) => [key, model.splits[split].wape]);
+    const largest = Math.max(1, ...scores.map(([, wape]) => wape ?? 0));
+    scores.sort(([, a], [, b]) => (a ?? Infinity) - (b ?? Infinity));
+    $("ranking").innerHTML = '<div class="ranking-list">' + scores.map(([key, wape]) => `
+      <button type="button" class="ranking-row" data-model="${key}" aria-pressed="${key === current}">
+        <span>${esc(labels[key])}</span><strong>${pct(wape)}</strong>
+        <span class="track" aria-hidden="true"><span style="width:${100 * (wape ?? 0) / largest}%"></span></span>
+      </button>`).join("") + "</div>";
+  }
+
+  function renderDay() {
+    if (!dailyRows.length) {
+      $("chart-controls").hidden = true;
+      $("chart").innerHTML = '<p class="chart-empty">Daily sales totals are available under Validation and Final comparison.</p>';
+      return;
+    }
+    $("chart-controls").hidden = false;
+    const index = Number(dayPicker.value);
+    const day = dailyRows[index];
+    const summary = displayDate(day.group) + " · " + num(day.actual_units) + " sold · " + num(day.predicted_sales) + " forecast";
+    $("day-summary").textContent = summary;
+    dayPicker.ariaValueText = summary;
+
+    const width = 720;
+    const height = 260;
+    const left = 59;
+    const right = 14;
+    const top = 14;
+    const bottom = 224;
+    const max = Math.max(1, ...dailyRows.flatMap((row) => [row.actual_units, row.predicted_sales]));
+    const x = (i) => left + i * (width - left - right) / Math.max(1, dailyRows.length - 1);
+    const y = (units) => bottom - (bottom - top) * units / max;
+    const points = (field) => dailyRows.map((row, i) => x(i) + "," + y(row[field])).join(" ");
+    const grid = [0, 0.25, 0.5, 0.75, 1].map((part) => `
+      <line x1="${left}" x2="${width - right}" y1="${y(max * part)}" y2="${y(max * part)}" stroke="#dce4d8"/>
+      <text x="${left - 5}" y="${y(max * part) + 4}" text-anchor="end" fill="#5a645a" font-size="12">${num(Math.round(max * part))}</text>`).join("");
+    $("chart").innerHTML = `
+      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily recorded and forecast sales">
+        ${grid}
+        <polyline fill="none" stroke="#234e39" stroke-width="2" points="${points("actual_units")}"/>
+        <polyline fill="none" stroke="#a65035" stroke-width="2" points="${points("predicted_sales")}"/>
+        <line x1="${x(index)}" x2="${x(index)}" y1="${top}" y2="${bottom}" stroke="#879481" stroke-dasharray="3 4"/>
+        <circle cx="${x(index)}" cy="${y(day.actual_units)}" r="4" fill="#234e39" stroke="#fffefa" stroke-width="2"/>
+        <circle cx="${x(index)}" cy="${y(day.predicted_sales)}" r="4" fill="#a65035" stroke="#fffefa" stroke-width="2"/>
+        <text x="${left}" y="246" fill="#5a645a" font-size="12">${displayDate(dailyRows[0].group)}</text>
+        <text x="${width - right}" y="246" fill="#5a645a" font-size="12" text-anchor="end">${displayDate(dailyRows.at(-1).group)}</text>
+      </svg>`;
+  }
+
+  function render() {
+    const { dataset, split, key, panel, current } = state();
+    const training = split === "training_sample";
+    const window = split === "test"
+      ? displayDate(panel.test_start) + " to " + displayDate(panel.end)
+      : split === "validation"
+        ? displayDate(panel.validation_start) + " to " + displayDate(panel.validation_end)
+        : "Days used to train the model";
+    const exclusions = panel.excluded_test_series ? " · " + num(panel.excluded_test_series) + " products at stores without earlier sales history excluded" : "";
+    $("context").textContent = window + " · " + num(current.rows) + " sales records"
+      + " · " + num(panel.training_sample_rows) + " training records per model" + (split === "test" ? exclusions : "");
+
+    $("metrics").innerHTML = [
+      ["Sales error", pct(current.wape), "Units off per 100 units sold"],
+      ["Stock cost", dec(current.nsc), "Cost per unit sold, stocking the forecast"],
+      ["Average sales", num(current.mean_sales), "Units sold per daily record"],
+      ["Days with no sales", pct(current.zero_fraction), "Share of daily sales records"],
+    ].map(([label, value, detail]) =>
+      `<article><p>${label}</p><strong>${value}</strong><small>${detail}</small></article>`
+    ).join("");
+
+    const models = Object.entries(panel.models);
+    const selected = models.findIndex(([id]) => id === key);
+    $("comparison").innerHTML = table(
+      ["Model", "Training error", "Validation error", "Final error", "Stock cost (as forecast)", "Stock cost (quantity rule)"],
+      models.map(([id, model]) => {
+        const score = model.splits[split];
+        return [labels[id], pct(model.splits.training_sample.wape), pct(model.splits.validation.wape),
+          pct(model.splits.test.wape), dec(score.nsc), dec(score.operational_nsc)];
+      }), selected,
+    );
+    if (!training) {
+      $("comparison").innerHTML += "<h3>Simple forecasts</h3>" + table(["Method", "Sales error", "Stock cost"],
+        Object.entries(panel.baselines).map(([id, scores]) => [labels[id], pct(scores[split].wape), dec(scores[split].nsc)]));
+    }
+    $("operational").innerHTML = table(
+      ["Model", "Quantity rule", "Units short", "Units left over", "Total cost", "Cost per unit sold"],
+      models.map(([id, model]) => {
+        const score = model.splits[split];
+        return [labels[id], dataset === "m5" ? "Nearest whole unit" : "Stock the forecast",
+          num(score.operational_shortage), num(score.operational_excess),
+          num(data.shortage_cost * score.operational_shortage + data.excess_cost * score.operational_excess),
+          dec(score.operational_nsc)];
+      }), selected,
+    );
+
+    renderRanking(panel, split, key);
+    dailyRows = current.analysis?.date ?? [];
+    dayPicker.max = String(Math.max(0, dailyRows.length - 1));
+    const scope = dataset + "/" + split;
+    if (scope !== dailyScope) dayPicker.value = dayPicker.max;
+    dailyScope = scope;
+    renderDay();
+    $("daily-table").innerHTML = dailyRows.length
+      ? table(["Day", "Recorded sales", "Forecast sales", "Sales error"],
+          dailyRows.map((row) => [displayDate(row.group), num(row.actual_units), num(row.predicted_sales), pct(row.wape)]))
+      : "<p class=\"chart-empty\">Choose Validation or Final comparison to see daily numbers.</p>";
+
+    const slowest = Math.max(1, ...models.map(([, model]) => model.training_seconds));
+    $("efficiency").innerHTML = [...models].sort(([, a], [, b]) => a.training_seconds - b.training_seconds)
+      .map(([id, model]) => `
+        <div class="training-bar"><span>${esc(labels[id])}</span>
+          <span class="track"><span style="width:${100 * model.training_seconds / slowest}%"></span></span>
+          <strong>${num(model.training_seconds)} s</strong>
+        </div>`).join("");
+    $("efficiency-table").innerHTML = table(["Model", "Train (seconds)", "Forecast (seconds)", "Saved size (MB)", "Sales error"],
+      models.map(([id, model]) => [labels[id], num(model.training_seconds), num(model.splits[split].inference_seconds),
+        (model.model_bytes / 1_000_000).toFixed(3), pct(model.splits[split].wape)]), selected);
+    const groups = current.analysis?.[$("group").value] ?? [];
+    $("errors").innerHTML = groups.length
+      ? table(["Group", "Records", "Recorded sales", "Sales error", "Total units off", "Share of total error", "Over or under forecast"],
+          groups.map((row) => [row.group, num(row.rows), num(row.actual_units), pct(row.wape), num(row.absolute_error),
+            pct(current.absolute_error ? row.absolute_error / current.absolute_error : null), pct(row.bias)]))
+      : '<p class="chart-empty">Choose Validation or Final comparison to see where forecasts miss.</p>';
+    const sizes = current.analysis?.calibration ?? [];
+    $("calibration").innerHTML = sizes.length
+      ? table(["Forecast size group", "Records", "Average actual sales", "Average forecast"],
+          sizes.map((row) => [row.group, num(row.rows), num(row.actual_mean), num(row.forecast_mean)]))
+      : '<p class="chart-empty">Choose Validation or Final comparison to compare forecast sizes.</p>';
+  }
+
+  for (const id of ["dataset", "split", "model", "group"]) $(id).addEventListener("change", render);
+  dayPicker.addEventListener("input", renderDay);
+  $("ranking").addEventListener("click", (event) => {
+    const row = event.target.closest("button[data-model]");
+    if (!row) return;
+    modelPicker.value = row.dataset.model;
+    render();
+    $("ranking").querySelector('[aria-pressed="true"]').focus();
+  });
+  $("download").addEventListener("click", () => {
+    const { dataset, panel, split } = state();
+    const headings = ["dataset", "model", "partition", "wape", "nsc_q_equal_yhat", "operational_nsc", "shortage", "excess", "rows", "fit_seconds"];
+    const rows = Object.entries(panel.models).map(([key, model]) => {
+      const score = model.splits[split];
+      return [dataset, key, split, score.wape, score.nsc, score.operational_nsc,
+        score.shortage, score.excess, score.rows, model.training_seconds];
+    });
+    const csv = [headings, ...rows].map((row) => row.join(",")).join("\n") + "\n";
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "high4-" + dataset + "-" + split + ".csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   render();
 })();

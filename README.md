@@ -23,6 +23,21 @@ python -m http.server 8000
 
 Open <http://localhost:8000/dashboard/>. Select a dataset, partition, model and error group. The final page shows all-model scores, stocking costs, daily predictions, efficiency, calibration and CSV export. The Experiments page includes earlier runs; M5 diagnostics retains the original reference views. Figures aggregate daily totals for readability, while WAPE always sums series/day errors.
 
+## Run a live forecast
+
+Use Python 3.12. From the repository root:
+
+```sh
+python -m pip install -r requirements-live.txt
+python scripts/serve_dashboard.py
+```
+
+Open <http://127.0.0.1:8765/dashboard/forecast.html>. Choose the Walmart product model for whole-item sales or the Favorita family model for family sales. Pick a forecast date and paste or upload dates and sales for a single product or family at one store. Use one line per date, like `2026-11-16,7`, with an optional `date,sales` header. The **Use example sales** button fills a synthetic history for the selected date and model.
+
+Include the 56 days through the displayed sales cutoff when available. The cutoff is 14 days before the target date. The model accepts data gaps, and an explicit zero indicates a day with no sales. It also uses the sale 364 days before the target date if supplied. The service rejects duplicates, invalid sales and dates later than the cutoff.
+
+The program uses the exact saved LightGBM model and the same feature definitions for each dataset. The result shows estimated sales and the fixed stock quantity, rounded to the nearest unit for Walmart and left in family sales units for Favorita. Download either result as CSV. The local server uses the bundled models and your input, with no dataset download or training step. The file-only dashboard still displays saved results.
+
 <!-- GENERATED RESULTS START -->
 ## Measured model comparison
 
