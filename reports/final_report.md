@@ -12,8 +12,8 @@ Problem ID 3 · Team High-4 · November 30, 2026
 | --- | --- |
 | Harsh Kumar | BT2024008 |
 | Ayush Patel | BT2024054 |
+| Sachin Singh Nain | BT2024201 |
 | Parth Malhotra | BT2024197 |
-| Sachin Nain | BT2024201 |
 
 ## Abstract
 
