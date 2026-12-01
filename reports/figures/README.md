@@ -44,6 +44,28 @@ The forecast broadly tracks the sales level and still falls short on peak days. 
 
 Past sales help estimate whether a sale will happen. High-sales days occupy few rows and contribute much more error than their frequency suggests. [Full audit](../m5_repetition.md)
 
+## Favorita validation matrices
+
+These comparison matrices use the Favorita validation split. Each row is a model and each cell shows its measured value. Greener cells indicate a lower, better value within that column. Prediction time is measured on the same validation batch for every model. Since this is a sales-forecasting task, these regression comparison matrices are more suitable than a confusion matrix, which is used for classification.
+
+### Model efficiency
+
+![Favorita validation efficiency matrix comparing training time, prediction time, and saved model size](favorita_efficiency_matrix.svg)
+
+This matrix compares the three computing costs requested in the project rubric: training time, prediction time, and saved model size.
+
+### Forecast performance
+
+![Favorita validation performance matrix comparing WAPE and stocking cost](favorita_accuracy_matrix.svg)
+
+This matrix puts forecast error (WAPE) beside stocking cost (NSC). Lower values are better in both columns.
+
+### Accuracy and computing trade-off
+
+![Favorita validation matrix comparing forecast accuracy and computing costs](favorita_tradeoff_matrix.svg)
+
+This view puts accuracy and computing requirements together so the models' trade-offs can be compared at a glance.
+
 ## Appendix · Every model on both datasets
 
 Each figure groups four models. The same days appear in both groups for each dataset and split.
